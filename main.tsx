@@ -34,6 +34,7 @@ const menu = [
   "Աշխատակիցներ",
   "Պատմություն",
   "Ամփոփագիր",
+  "Կցումներ",
 ];
 const icons = [
   House,
@@ -42,6 +43,7 @@ const icons = [
   Users,
   History,
   ClipboardCheck,
+  Users,
 ];
 const values = (e) => Object.fromEntries(new FormData(e.currentTarget));
 function App() {
@@ -79,6 +81,12 @@ function App() {
     try {
       if (path) {
         let o = await api(path, data);
+        if (path.endsWith("/owners"))
+          msg(
+            o.today
+              ? "Պահված է։ Այսօրվա կետերը վերաբաշխվեցին։"
+              : "Պահված է։ Կգործի հաջորդ ստուգումից։",
+          );
         if (path === "login") sessionStorage.token = o.token;
         if (path === "logout") {
           sessionStorage.clear();
@@ -147,6 +155,7 @@ function App() {
   const editable =
     run &&
     ["pending", "draft", "returned"].includes(run.status) &&
+    (!run.assignee || run.assignee === me.id) &&
     (!run.author || run.author === me.id);
   function report() {
     const csv = [
@@ -157,7 +166,7 @@ function App() {
         labels[r.status],
         r.due,
         r.submitted,
-        r.author ? person(r.author) : "",
+        r.author || r.assignee ? person(r.author || r.assignee) : "",
       ]),
     ]
       .map((row) =>
@@ -190,7 +199,7 @@ function App() {
         {menu.map((name, i) => {
           let Icon = icons[i];
           return (
-            (mgr || i < 2) && (
+            (i === 6 ? admin : mgr || i < 2) && (
               <button
                 key={i}
                 className={page === i ? "active" : ""}
@@ -374,7 +383,16 @@ function App() {
                               );
                             }}
                           >
-                            {r.phase}
+                            {r.phase}{" "}
+                            {mgr && (
+                              <small>
+                                {r.assignee
+                                  ? person(r.assignee)
+                                  : r.author
+                                    ? person(r.author)
+                                    : "Չկցված"}
+                              </small>
+                            )}
                             <small>{r.due.slice(11, 16)}</small>
                             <span className={r.status}>
                               {labels[r.status]}
@@ -492,6 +510,68 @@ function App() {
                     )}
                   </form>
                 )}
+              </>
+            )}
+            {page === 6 && admin && (
+              <>
+                <p>
+                  Բացման և փակման կետերը կցիր առանձին։ Չկցված կետերը
+                  աշխատակիցներին չեն երևում։ Սկսված ստուգաթերթի փոփոխությունները
+                  կգործեն հաջորդ ստուգումից։
+                </p>
+                {!forms.length && (
+                  <article>Նախ ստեղծիր կամ ներմուծիր ստուգաթերթերը։</article>
+                )}
+                {forms.map((f) => {
+                  const workers = users.filter(
+                    (u) => u.role === "worker" && u.site === f.site,
+                  );
+                  return (
+                    <details key={f.id}>
+                      <summary>
+                        {f.site} · {f.phase} — {f.owners.filter(Boolean).length}
+                        /{f.items.length}
+                      </summary>
+                      {!workers.length && (
+                        <p>
+                          «Աշխատակիցներ» բաժնում այս տարածքի համար աշխատակից
+                          ավելացրու։
+                        </p>
+                      )}
+                      <form
+                        key={f.revision}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const data = new FormData(e.currentTarget);
+                          load("forms/" + f.id + "/owners", {
+                            revision: f.revision,
+                            owners: f.items.map(
+                              (_, i) => Number(data.get("q" + i)) || null,
+                            ),
+                          });
+                        }}
+                      >
+                        {f.items.map((q, i) => (
+                          <label key={i}>
+                            {i + 1}. {q}
+                            <select
+                              name={"q" + i}
+                              defaultValue={f.owners[i] || ""}
+                            >
+                              <option value="">Չկցված</option>
+                              {workers.map((u) => (
+                                <option key={u.id} value={u.id}>
+                                  {u.name} · {u.email}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ))}
+                        <button disabled={busy}>Պահել կցումները</button>
+                      </form>
+                    </details>
+                  );
+                })}
               </>
             )}
             {page === 3 && (

@@ -288,4 +288,31 @@ section {
     top: 60px;
   }
 }
-.na{background:#925306}
+.na {
+  background: #925306;
+}
+details {
+  background: var(--card);
+  padding: 16px;
+  border-radius: 14px;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+details label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+details select {
+  width: 100%;
+}
+details form {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px;
+}
