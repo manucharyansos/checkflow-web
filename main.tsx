@@ -521,8 +521,8 @@ function App() {
                       name="password"
                       required
                       type="password"
-                      minLength={12}
-                      placeholder="Գաղտնաբառ (12+)"
+                      minLength={8}
+                      placeholder="Գաղտնաբառ (8+)"
                     />
                     <select name="role">
                       <option value="worker">Աշխատակից</option>
