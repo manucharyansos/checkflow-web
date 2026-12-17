@@ -33,8 +33,16 @@ const menu = [
   "Ստուգաթերթեր",
   "Աշխատակիցներ",
   "Պատմություն",
+  "Ամփոփագիր",
 ];
-const icons = [House, TriangleAlert, ClipboardCheck, Users, History];
+const icons = [
+  House,
+  TriangleAlert,
+  ClipboardCheck,
+  Users,
+  History,
+  ClipboardCheck,
+];
 const values = (e) => Object.fromEntries(new FormData(e.currentTarget));
 function App() {
   const [s, set] = useState<any>(),
@@ -240,23 +248,27 @@ function App() {
                     {i + 1}. {q}
                   </strong>
                   <div className="row">
-                    {["yes", "no"].map((v, j) => (
+                    {["yes", "no", "na"].map((v, j) => (
                       <button
                         disabled={!editable}
                         key={v}
                         className={ans[i].value === v ? v : "ghost"}
                         onClick={() => change(i, { value: v })}
                       >
-                        {j ? "Ոչ" : "Այո"}
+                        {["Այո", "Ոչ", "Չի կիրառվում"][j]}
                       </button>
                     ))}
                   </div>
                 </div>
-                {ans[i].value === "no" && (
+                {["no", "na"].includes(ans[i].value) && (
                   <textarea
                     required
                     readOnly={!editable}
-                    placeholder="Նկարագրիր խնդիրը"
+                    placeholder={
+                      ans[i].value === "no"
+                        ? "Նկարագրիր խնդիրը"
+                        : "Հիմնավորիր բացառությունը"
+                    }
                     value={ans[i].note || ""}
                     onChange={(e) => change(i, { note: e.target.value })}
                   />
@@ -276,7 +288,7 @@ function App() {
                   disabled={
                     busy ||
                     ans.some(
-                      (a) => !a.value || (a.value === "no" && !a.note?.trim()),
+                      (a) => !a.value || (a.value !== "yes" && !a.note?.trim()),
                     )
                   }
                   onClick={() => send("submit")}
@@ -529,6 +541,33 @@ function App() {
                     <button disabled={busy}>Ստեղծել</button>
                   </form>
                 )}
+              </>
+            )}
+            {page === 5 && (
+              <>
+                <input
+                  type="month"
+                  value={s.day.slice(0, 7)}
+                  onChange={(e) =>
+                    e.target.value && load("", null, e.target.value + "-01")
+                  }
+                />
+                <p>Հաշվարկը ներառում է ամսվա ստեղծված ստուգաթերթերը։</p>
+                {s.month.map((m, i) => (
+                  <article key={i}>
+                    <h3>
+                      {m.site} · {m.phase}
+                    </h3>
+                    <strong>
+                      Հանձնված՝ {m.sent} / {m.planned} ({m.percent}%)
+                    </strong>
+                    <progress value={m.sent} max={m.planned} />
+                    <p>
+                      Հաստատված՝ {m.approved} · «Ոչ»՝ {m.no} · Չի կիրառվում՝{" "}
+                      {m.na}
+                    </p>
+                  </article>
+                ))}
               </>
             )}
             {page === 4 &&
