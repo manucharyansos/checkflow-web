@@ -79,12 +79,14 @@ export function Today({
         .toLowerCase()
         .includes(search.toLowerCase().trim()),
     );
-  const today = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Yerevan",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+  const today =
+    s.today ||
+    new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Asia/Yerevan",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
   const date = new Date(s.day + "T00:00:00Z");
   const shift = (n) =>
     load(
@@ -115,13 +117,18 @@ export function Today({
             <button title="Նախորդ օր" disabled={busy} onClick={() => shift(-1)}>
               <ChevronLeft />
             </button>
-            <input
-              aria-label="Ամսաթիվ"
-              type="date"
-              value={s.day}
-              disabled={busy}
-              onChange={(e) => e.target.value && load("", null, e.target.value)}
-            />
+            <label className="dateField">
+              {s.day.split("-").reverse().join(".")}
+              <input
+                aria-label="Ամսաթիվ"
+                type="date"
+                value={s.day}
+                disabled={busy}
+                onChange={(e) =>
+                  e.target.value && load("", null, e.target.value)
+                }
+              />
+            </label>
             <button title="Հաջորդ օր" disabled={busy} onClick={() => shift(1)}>
               <ChevronRight />
             </button>
@@ -131,7 +138,7 @@ export function Today({
             title="Ներբեռնել օրվա բոլոր գրառումները"
             onClick={report}
           >
-            <Download /> CSV
+            <Download /> Արտահանել
           </button>
         </div>
       </div>
@@ -294,7 +301,9 @@ export function Today({
           <div className="emptyDay">
             {runs.length
               ? "Այս ֆիլտրերով գրառումներ չկան։"
-              : "Այս օրվա համար ստուգումներ չկան։"}
+              : me.role === "worker" && !s.lead
+                ? "Ընտրված օրվա համար քեզ ստուգումներ կցված չեն։"
+                : "Այս օրվա համար ստուգումներ չկան։"}
             {runs.length > 0 && (
               <button
                 className="ghost"

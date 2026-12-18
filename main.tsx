@@ -1,6 +1,6 @@
 import { Workbook } from "./Workbook";
 import { Leads, Profile } from "./Panels";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   House,
@@ -21,6 +21,56 @@ import {
 import "./style.css";
 import { Today, ViewSwitch } from "./Today";
 import { ChartColumn, Link2, UserCircle, Table2 } from "lucide-react";
+const stamp = (v: string) =>
+  v?.replace(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}).*$/, "$3.$2.$1 $4");
+const actions = {
+  save: "Սևագիրը պահպանվել է",
+  submit: "Հանձնվել է",
+  approve: "Հաստատվել է",
+  return: "Վերադարձվել է",
+  assign: "Կցումները փոխվել են",
+  form: "Ստուգաթերթը պահպանվել է",
+  issue: "Խնդիրը թարմացվել է",
+  "section-lead": "Ղեկավարը փոխվել է",
+  profile: "Անձնական տվյալները փոխվել են",
+  "sheet-layout": "Աղյուսակի տեսքը փոխվել է",
+};
+const roles = {
+  worker: "Աշխատակից",
+  admin: "Կառավարիչ",
+  reviewer: "Վերահսկող",
+};
+function Week({ days }) {
+  const [value, choose] = useState(String(days));
+  return (
+    <fieldset className="week">
+      <legend>Շաբաթվա օրեր</legend>
+      <input type="hidden" name="days" value={value} />
+      {["Երկ", "Երք", "Չրք", "Հնգ", "Ուրբ", "Շբթ", "Կիր"].map((day, i) => {
+        const k = String(i + 1),
+          on = value.includes(k);
+        return (
+          <button
+            type="button"
+            key={k}
+            aria-pressed={on}
+            className={on ? "" : "ghost"}
+            disabled={on && value.length === 1}
+            onClick={() =>
+              choose(
+                on
+                  ? value.replace(k, "")
+                  : (value + k).split("").sort().join(""),
+              )
+            }
+          >
+            {day}
+          </button>
+        );
+      })}
+    </fieldset>
+  );
+}
 const labels = {
   pending: "Սպասում է",
   draft: "Սևագիր",
@@ -66,8 +116,10 @@ function App() {
     [busy, wait] = useState(false),
     [form, pick] = useState<any>(),
     [dark, theme] = useState(false);
-  async function api(path, data?) {
+  async function api(path, data?, signal?: AbortSignal) {
     const res = await fetch("/api/" + path, {
+      signal,
+      cache: "no-store",
       method: data ? "POST" : "GET",
       headers: {
         Accept: "application/json",
@@ -86,7 +138,18 @@ function App() {
       setQuery(emptyQuery);
     }
     const o = await res.json();
-    if (!res.ok) throw Error(o.message || "Սխալ");
+    if (!res.ok)
+      throw Error(
+        /[Ա-ֆ]/.test(o.message)
+          ? o.message
+          : {
+              401: "Մուտքի տվյալները սխալ են կամ կապի ժամկետն ավարտվել է։",
+              403: "Մուտքն արգելված է։",
+              409: "Տվյալները փոխվել են։ Թարմացրու էջը։",
+              422: "Ստուգիր լրացված դաշտերը։",
+              429: "Մի փոքր սպասիր և կրկին փորձիր։",
+            }[res.status] || "Չհաջողվեց կատարել գործողությունը։",
+      );
     return o;
   }
   async function load(path = "", data?, day = s?.day) {
@@ -119,11 +182,17 @@ function App() {
         }
       }
       set(await api("state" + (day ? "?day=" + day : "")));
+      disconnected(false);
+      document
+        .querySelectorAll("form[data-dirty]")
+        .forEach((f) => f.removeAttribute("data-dirty"));
       open(null);
       pick(null);
       return true;
     } catch (e) {
-      msg(e.message);
+      msg(
+        /[Ա-ֆ]/.test(e.message) ? e.message : "Չհաջողվեց կապվել սերվերի հետ։",
+      );
     } finally {
       wait(false);
     }
@@ -131,6 +200,50 @@ function App() {
   useEffect(() => {
     if (sessionStorage.token) load();
   }, []);
+  const lastPage = useRef(page);
+  const [offline, disconnected] = useState(false);
+  useEffect(() => {
+    if (!s || busy || run || form) return;
+    const controller = new AbortController();
+    let pending = false;
+    async function refresh() {
+      if (
+        document.hidden ||
+        pending ||
+        document.querySelector(".wbEditor, details[open], form[data-dirty]")
+      )
+        return;
+      pending = true;
+      try {
+        const day = s.day === s.today ? "" : "?day=" + s.day;
+        const next = await api("state" + day, undefined, controller.signal);
+        if (
+          !controller.signal.aborted &&
+          !document.querySelector("form[data-dirty],.wbEditor,details[open]")
+        ) {
+          set(next);
+          disconnected(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) disconnected(true);
+      } finally {
+        pending = false;
+      }
+    }
+    if (lastPage.current !== page) {
+      lastPage.current = page;
+      if (page !== 0) refresh();
+    }
+    const timer = setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [s?.me.id, s?.day, s?.today, page, busy, run, form]);
   const alert = err && (
     <p role="alert" onClick={() => msg("")}>
       {err} ×
@@ -260,7 +373,16 @@ function App() {
           Ելք
         </button>
       </aside>
-      <main>
+      <main
+        className={run ? "inspection" : "screen screen" + page}
+        onInput={(e) => {
+          const f = (e.target as HTMLElement).closest("form");
+          if (f) f.dataset.dirty = "1";
+        }}
+      >
+        {offline && (
+          <p role="alert">Կապը ընդհատվել է։ Տվյալները կարող են հին լինել։</p>
+        )}
         <header>
           <div className="crumb">
             {[0, 7].includes(page) && !run ? (
@@ -268,17 +390,16 @@ function App() {
             ) : run ? (
               "Ստուգաթերթ"
             ) : (
-              "CheckFlow"
+              menu[page]
             )}
           </div>
           <button
             onClick={() => {
-              open(null);
-              go(8);
+              navigate(8);
             }}
           >
             {me.name}
-            {s.lead ? " · Սեկցիայի ղեկավար" : ""}
+            {s.lead ? " · Բաժնի ղեկավար" : ""}
           </button>
           <button title="Փոխել գունային ռեժիմը" onClick={() => theme(!dark)}>
             {dark ? <Sun /> : <Moon />}
@@ -298,7 +419,7 @@ function App() {
               {run.site} · {run.phase}
             </h1>
             <p>
-              {run.due} · {labels[run.status]}{" "}
+              {stamp(run.due)} · {labels[run.status]}{" "}
               {run.author && person(run.author)}
             </p>
             {run.feedback && <p>{run.feedback}</p>}
@@ -398,12 +519,15 @@ function App() {
             )}
             {page === 1 &&
               (!issues.length ? (
-                <p>Գրանցված խնդիր չկա։</p>
+                <article className="empty">Գրանցված խնդիր չկա։</article>
               ) : (
                 issues.map((i) => (
-                  <article key={i.id}>
+                  <article
+                    className="issueCard"
+                    key={i.id + "-" + i.updated_at}
+                  >
                     <h3>
-                      #{i.id} · {labels[i.status]}
+                      #{i.id} <span className="tag">{labels[i.status]}</span>
                     </h3>
                     {i.question}
                     <p>{i.note}</p>
@@ -442,65 +566,107 @@ function App() {
               ))}
             {page === 2 && (
               <>
-                {forms.map((f) => (
-                  <button className="task" key={f.id} onClick={() => pick(f)}>
-                    {f.site} · {f.phase} <small>{f.items.length} կետ</small>
-                  </button>
-                ))}
-                {admin && (
-                  <button onClick={() => pick({ items: [], days: "12345" })}>
-                    + Ավելացնել
-                  </button>
-                )}
-                {form && (
-                  <form
-                    key={form.id || 0}
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      let d = values(e);
-                      load("forms", {
-                        ...d,
-                        items: String(d.items).split("\n").filter(Boolean),
-                      });
-                    }}
-                  >
-                    Տարածք
-                    <input
-                      name="site"
-                      required
-                      defaultValue={form.site}
-                      readOnly={!!form.id}
-                    />
-                    Փուլ
-                    <input
-                      name="phase"
-                      required
-                      defaultValue={form.phase}
-                      readOnly={!!form.id}
-                    />
-                    Շաբաթվա օրեր (1–7, երկուշաբթիից)
-                    <input name="days" defaultValue={form.days} required />
-                    Վերջնաժամկետ
-                    <input
-                      type="time"
-                      name="deadline"
-                      defaultValue={form.deadline}
-                      required
-                    />
-                    Մեկ տողում մեկ հարց
-                    <textarea
-                      rows={10}
-                      name="items"
-                      defaultValue={form.items.join("\n")}
-                      required
-                    />
-                    {admin && (
-                      <button disabled={busy}>
-                        Պահել հաջորդ ստուգումների համար
+                <div className="catalog">
+                  <article className="templates">
+                    <div className="row">
+                      <strong>Ստուգաթերթեր · {forms.length}</strong>
+                      {admin && (
+                        <button
+                          onClick={() => pick({ items: [], days: "12345" })}
+                        >
+                          + Ավելացնել
+                        </button>
+                      )}
+                    </div>
+                    {forms.map((f) => (
+                      <button
+                        className="task"
+                        aria-pressed={form?.id === f.id}
+                        key={f.id}
+                        onClick={() => pick(f)}
+                      >
+                        <ClipboardCheck />
+                        <div>
+                          {f.site}
+                          <small>
+                            {f.phase} · {f.deadline}
+                          </small>
+                        </div>
+                        <span className="tag">{f.items.length} կետ</span>
                       </button>
-                    )}
-                  </form>
-                )}
+                    ))}
+                  </article>
+                  {!form && (
+                    <article className="empty">
+                      <ClipboardCheck />
+                      Ընտրիր ստուգաթերթը՝ մանրամասները տեսնելու համար։
+                    </article>
+                  )}
+                  {form && (
+                    <form
+                      key={form.id || 0}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        let d = values(e);
+                        load("forms", {
+                          ...d,
+                          items: String(d.items).split("\n").filter(Boolean),
+                        });
+                      }}
+                    >
+                      <h3>
+                        {form.id
+                          ? form.site + " · " + form.phase
+                          : "Նոր ստուգաթերթ"}
+                      </h3>
+                      <fieldset disabled={!admin} className="editGrid">
+                        <label>
+                          Տարածք
+                          <input
+                            name="site"
+                            required
+                            defaultValue={form.site}
+                            readOnly={!!form.id}
+                          />
+                        </label>
+                        <label>
+                          Փուլ
+                          <input
+                            name="phase"
+                            required
+                            defaultValue={form.phase}
+                            readOnly={!!form.id}
+                          />
+                        </label>
+                        <Week days={form.days} />
+                        <label>
+                          Վերջնաժամկետ (24 ժամ)
+                          <input
+                            name="deadline"
+                            placeholder="09:00"
+                            pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+                            defaultValue={form.deadline?.slice(0, 5)}
+                            required
+                          />
+                        </label>
+                        <label className="full">
+                          Ստուգման կետեր · մեկ տողում մեկ հարց
+                          <textarea
+                            rows={10}
+                            name="items"
+                            defaultValue={form.items.join("\n")}
+                            required
+                          />
+                        </label>
+                      </fieldset>
+                      {admin && (
+                        <button disabled={busy}>
+                          Պահել հաջորդ ստուգումների համար
+                        </button>
+                      )}
+                    </form>
+                  )}
+                </div>
               </>
             )}
             {page === 6 && admin && (
@@ -610,7 +776,13 @@ function App() {
                 )}
                 {users.map((u) => (
                   <article key={u.id}>
-                    {u.name} · {u.email} · {u.site || u.role}
+                    <div className="staff">
+                      <UserCircle />
+                      <strong>{u.name}</strong>
+                      <small>{u.email}</small>
+                      {u.site}
+                      <span className="tag">{roles[u.role]}</span>
+                    </div>
                     {admin && u.role !== "admin" && (
                       <details key={u.updated_at}>
                         <summary>Խմբագրել</summary>
@@ -667,10 +839,19 @@ function App() {
                 )}
               </>
             )}
+            {page === 4 && !s.events.length && (
+              <article className="empty">Գործողություններ դեռ չկան։</article>
+            )}
             {page === 4 &&
               s.events.map((e) => (
                 <article key={e.id}>
-                  {e.at} · {person(e.user_id)} · {e.action} #{e.run_id}
+                  <div className="staff">
+                    <History />
+                    <strong>{person(e.user_id)}</strong>
+                    {actions[e.action] || "Փոփոխություն"}{" "}
+                    {e.run_id ? "#" + e.run_id : ""}
+                    <small>{stamp(e.at)}</small>
+                  </div>
                 </article>
               ))}
           </>

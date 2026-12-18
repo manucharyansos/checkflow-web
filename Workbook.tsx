@@ -686,15 +686,18 @@ export function Workbook({ s, load, inspect, person, labels, busy, summary }) {
   return (
     <div className={"workbook" + (wide ? " expanded" : "")} style={style}>
       <div className="tools">
-        <input
-          aria-label="Ամիս"
-          type="month"
-          value={s.day.slice(0, 7)}
-          disabled={!!draft || busy}
-          onChange={(e) =>
-            e.target.value && load("", null, e.target.value + "-01")
-          }
-        />
+        <label className="dateField">
+          {month}
+          <input
+            aria-label="Ամիս"
+            type="month"
+            value={s.day.slice(0, 7)}
+            disabled={!!draft || busy}
+            onChange={(e) =>
+              e.target.value && load("", null, e.target.value + "-01")
+            }
+          />
+        </label>
         <select
           aria-label="Տարածք"
           disabled={!!draft}

@@ -74,7 +74,7 @@ export function Profile({ u, self, sites, load, busy }) {
 export function Leads({ sites, users, leads, busy, load }) {
   return (
     <article>
-      <h3>Սեկցիաների ղեկավարներ</h3>
+      <h3>Բաժինների ղեկավարներ</h3>
       <p>
         Ղեկավարը տեսնում է իր տարածքի ամբողջ թիմը։ Կցումները մնում են ուժի մեջ։
       </p>
