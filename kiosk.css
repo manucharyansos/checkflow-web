@@ -390,3 +390,98 @@
     padding: 10px;
   }
 }
+.itemArt,
+.itemThumb,
+.station .itemThumb {
+  width: 100px;
+  height: 75px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 0;
+  position: relative;
+  background: #eaf3fb;
+}
+.itemThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.itemThumb svg {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 22px;
+  height: 22px;
+  background: #132f53db;
+  color: white;
+  border-radius: 6px;
+  padding: 3px;
+}
+.itemZoom {
+  width: min(92vw, 780px);
+  padding: 14px;
+  border: 0;
+  border-radius: 18px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.itemZoom::backdrop {
+  background: #0a183bc9;
+}
+.itemZoom img {
+  width: 100%;
+  max-height: 70dvh;
+  object-fit: contain;
+}
+.itemZoom button {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  padding: 10px;
+  background: #102747;
+  color: white;
+}
+.picRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.picRow span {
+  flex: 1 1 145px;
+}
+.itemSettings summary svg {
+  vertical-align: middle;
+}
+.itemSettings .picUpload {
+  position: relative;
+  padding: 10px;
+  overflow: hidden;
+  background: var(--soft);
+  color: var(--accent);
+  border-radius: 9px;
+}
+.picUpload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.picUpload:focus-within {
+  outline: 2px solid var(--accent);
+}
+@media (max-width: 720px) {
+  .itemArt,
+  .itemThumb,
+  .station .itemThumb {
+    width: 80px;
+    height: 60px;
+  }
+  .question strong {
+    flex-basis: 150px;
+  }
+}

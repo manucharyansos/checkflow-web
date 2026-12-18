@@ -1,3 +1,4 @@
+import { ItemPhotos } from "./Kiosk";
 import { Kiosk, CardSettings } from "./Kiosk";
 import { Workbook } from "./Workbook";
 import { Leads, Profile } from "./Panels";
@@ -137,13 +138,19 @@ const emptyQuery = { site: "", phase: "", search: "", metric: 0 };
 // Restore only pages reached through the explicit management entrance.
 // Shared devices must not reopen an old dashboard at the public root.
 const initial = history.state;
-if (sessionStorage.token && (!initial?.management || location.hash !== address(initial))) {
+if (
+  sessionStorage.token &&
+  (!initial?.management || location.hash !== address(initial))
+) {
   const previous = sessionStorage.token;
   sessionStorage.removeItem("token");
   history.replaceState(null, "", location.pathname);
   fetch("/api/logout", {
     method: "POST",
-    headers: { Accept: "application/json", Authorization: "Bearer " + previous },
+    headers: {
+      Accept: "application/json",
+      Authorization: "Bearer " + previous,
+    },
   }).catch(() => {});
 }
 function App() {
@@ -849,6 +856,7 @@ function App() {
                           />
                         </label>
                       </fieldset>
+                      {admin && form.id && <ItemPhotos form={form} />}
                       {admin && (
                         <button disabled={busy}>
                           Պահել հաջորդ ստուգումների համար

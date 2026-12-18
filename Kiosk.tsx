@@ -1,3 +1,13 @@
+import {
+  DoorOpen,
+  Cctv,
+  Flame,
+  ClipboardCheck,
+  Monitor,
+  PanelsTopLeft,
+  BellRing,
+  ZoomIn,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -309,9 +319,11 @@ export function Kiosk({ admin }) {
       })
       .catch((e) => {
         if (active) {
-          msg(e.status === 404
-            ? "Քարտերի ծառայությունը չի գտնվել։ Թարմացրու CheckFlow API-ն։"
-            : message(e));
+          msg(
+            e.status === 404
+              ? "Քարտերի ծառայությունը չի գտնվել։ Թարմացրու CheckFlow API-ն։"
+              : message(e),
+          );
         }
       })
       .finally(() => {
@@ -608,6 +620,7 @@ function Checklist({ r, busy, editable, save }) {
       {r.feedback && <p>{r.feedback}</p>}
       {r.items.map((item, i) => (
         <div key={i} className="question">
+          <ItemPicture src={r.photos?.[i]} item={item} />
           <strong>
             {i + 1}. {item}
           </strong>
@@ -671,5 +684,216 @@ function Checklist({ r, busy, editable, save }) {
           <p>Սևագիրը պահպանվել է։</p>
         )}
     </div>
+  );
+}
+
+function ItemArt({ item }) {
+  const name = item.toLowerCase();
+  const Icon = /դուռ|դռ|դարպաս/.test(name)
+    ? DoorOpen
+    : /տեսախց|cctv/.test(name)
+      ? Cctv
+      : /ազդանշ/.test(name)
+        ? BellRing
+        : /հրդեհ/.test(name)
+          ? Flame
+          : /պատուհան/.test(name)
+            ? PanelsTopLeft
+            : /համակարգիչ|սերվեր/.test(name)
+              ? Monitor
+              : /լազեր|հաստոց|եռակց/.test(name)
+                ? Factory
+                : ClipboardCheck;
+  return (
+    <svg
+      className="itemArt"
+      aria-hidden="true"
+      viewBox="0 0 120 90"
+      stroke="#263f58"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      fill="none"
+    >
+      <rect width="120" height="90" rx="12" fill="#eaf3fb" stroke="none" />
+      {/կոմպրես|ճնշման/.test(name) ? (
+        <>
+          <rect x="16" y="42" width="88" height="30" rx="15" fill="#3789c8" />
+          <path d="M22 54Q25 47 34 47H88" stroke="#95d9ff" strokeWidth="3" />
+          <circle cx="34" cy="73" r="7" fill="#334d63" />
+          <circle cx="34" cy="73" r="2" fill="white" />
+          <path d="M84 72v6h11v-7M100 50l9-21h-9" />
+          <rect x="35" y="22" width="35" height="20" rx="3" fill="#536c82" />
+          <rect x="39" y="15" width="18" height="19" fill="#afc3d6" />
+          <path d="M37 19h22M37 24h22M37 29h22M82 42V31" />
+          <circle cx="82" cy="23" r="10" fill="white" />
+          <path d="M82 25l4-7" stroke="#db532d" />
+        </>
+      ) : /վահանակ|ավտոմատ|հոսանք/.test(name) ? (
+        <>
+          <rect x="29" y="8" width="62" height="74" rx="4" fill="#a4b9ce" />
+          <rect x="33" y="11" width="54" height="67" rx="2" fill="white" />
+          <rect x="39" y="18" width="42" height="19" fill="#d2e1ef" />
+          {[43, 54, 65, 76].map((x) => (
+            <path key={x} strokeWidth="6" d={"M" + x + " 22v10"} />
+          ))}
+          <path d="M60 43L44 70H76Z" fill="#ffbf40" />
+          <path d="M62 49l-7 10h6l-3 8 8-11h-6z" stroke="none" fill="#24354c" />
+        </>
+      ) : /լուսավոր|լույս|լույսեր|օդափոխ|արտածծ/.test(name) ? (
+        <>
+          <circle cx="78" cy="48" r="30" fill="#fff" />
+          <circle cx="78" cy="48" r="26" fill="#d5edfc" />
+          {[0, 90, 180, 270].map((n) => (
+            <path
+              key={n}
+              transform={"rotate(" + n + " 78 48)"}
+              d="M78 48Q57 29 75 27Q86 25 78 48Z"
+              fill="#5fa4ca"
+            />
+          ))}
+          <circle cx="78" cy="48" r="5" fill="#fff" />
+          <path d="M31 4v13M12 34q4-18 19-18t19 18z" fill="#465e78" />
+          <path d="M21 34a10 10 0 0 0 20 0z" fill="#ffcc4c" />
+          <path
+            d="M31 50v10m-12-14-7 8m31-8 5 6"
+            stroke="#ef9a14"
+            strokeWidth="3"
+          />
+        </>
+      ) : (
+        <Icon
+          x={34}
+          y={19}
+          width={52}
+          height={52}
+          strokeWidth={1.4}
+          color="#2764ab"
+        />
+      )}
+    </svg>
+  );
+}
+function ItemPicture({ src, item }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  if (!src) return <ItemArt item={item} />;
+  return (
+    <>
+      <button
+        type="button"
+        className="itemThumb"
+        aria-label={"Մեծացնել նկարը · " + item}
+        onClick={() => dialog.current.showModal()}
+      >
+        <img src={src} alt={item} />
+        <ZoomIn />
+      </button>
+      <dialog
+        ref={dialog}
+        className="itemZoom"
+        aria-label={item}
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current.close();
+        }}
+      >
+        <button
+          type="button"
+          aria-label="Փակել"
+          onClick={() => dialog.current.close()}
+        >
+          <X />
+        </button>
+        <img src={src} alt={item} />
+        <p>{item}</p>
+      </dialog>
+    </>
+  );
+}
+
+export function ItemPhotos({ form }) {
+  const [photos, set] = useState<string[]>(),
+    [busy, wait] = useState(false),
+    [info, msg] = useState("");
+  const path = "forms/" + form.id + "/photos";
+  async function read() {
+    wait(true);
+    try {
+      const data = await request(path, null, sessionStorage.token);
+      if (data.revision !== form.revision) throw Error();
+      set(data.photos);
+      msg("");
+    } catch {
+      msg("Նկարները չեն բեռնվել։ Թարմացրու էջը։");
+    } finally {
+      wait(false);
+    }
+  }
+  async function update(item, file) {
+    wait(true);
+    msg("");
+    try {
+      const src = file ? await photo(file) : null;
+      await request(
+        path,
+        { item, revision: form.revision, photo: src },
+        sessionStorage.token,
+      );
+      set(photos.map((x, i) => (form.items[i] === item ? src : x)));
+      msg(src ? "Նկարը պահպանված է։" : "Նկարը հեռացված է։");
+    } catch (e) {
+      msg(e.status ? message(e) : "Ստուգիր նկարը և կապը սերվերի հետ։");
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <details
+      className="itemSettings"
+      onToggle={(e) => {
+        if (e.currentTarget.open && !photos && !busy) read();
+      }}
+    >
+      <summary>
+        <Camera /> Ստուգման կետերի նկարներ
+      </summary>
+      <p>
+        Նկարները պահվում են անմիջապես։ Հարցը խմբագրելուց հետո նախ պահիր
+        ստուգաթերթը։ Նույն թերթի նույնանուն կետերն ունեն ընդհանուր նկար։
+      </p>
+      <output aria-live="polite">{busy ? "Բեռնվում է…" : info}</output>
+      {photos &&
+        form.items.map((item, i) => (
+          <div className="picRow" key={i}>
+            <ItemPicture item={item} src={photos[i]} />
+            <span>
+              {i + 1}. {item}
+            </span>
+            <label className="picUpload">
+              {photos[i] ? "Փոխել" : "Ավելացնել նկար"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={busy}
+                onChange={(e) => {
+                  const f = e.target.files[0];
+                  e.target.value = "";
+                  if (f) update(item, f);
+                }}
+              />
+            </label>
+            {photos[i] && (
+              <button
+                type="button"
+                className="ghost"
+                disabled={busy}
+                onClick={() => {
+                  if (confirm("Հեռացնե՞լ նկարը։")) update(item, null);
+                }}
+              >
+                Հեռացնել
+              </button>
+            )}
+          </div>
+        ))}
+    </details>
   );
 }
