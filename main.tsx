@@ -1,4 +1,5 @@
-import { Grid, Leads, Profile } from "./Panels";
+import { Workbook } from "./Workbook";
+import { Leads, Profile } from "./Panels";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -88,7 +89,11 @@ function App() {
     try {
       if (path) {
         let o = await api(path, data);
-        if (path.startsWith("users/") || path === "section-leads")
+        if (
+          path === "sheet-layout" ||
+          path.startsWith("users/") ||
+          path === "section-leads"
+        )
           msg("Փոփոխությունները պահպանվել են։");
         if (path.endsWith("/owners"))
           msg(
@@ -109,6 +114,7 @@ function App() {
       set(await api("state" + (day ? "?day=" + day : "")));
       open(null);
       pick(null);
+      return true;
     } catch (e) {
       msg(e.message);
     } finally {
@@ -165,7 +171,8 @@ function App() {
   const editable =
     run &&
     ["pending", "draft", "returned"].includes(run.status) &&
-    ((!run.assignee && mgr && page !== 7) || run.assignee === me.id) &&
+    ((!run.assignee && mgr && ![5, 7].includes(page)) ||
+      run.assignee === me.id) &&
     (!run.author || run.author === me.id);
   function report() {
     const csv = [
@@ -347,7 +354,9 @@ function App() {
         ) : (
           <>
             <div className="row">
-              <h1>{page ? menu[page] : "Ստուգումներ"}</h1>
+              {![5, 7].includes(page) && (
+                <h1>{page ? menu[page] : "Ստուգումներ"}</h1>
+              )}
               {page === 0 && (
                 <div className="row">
                   <input
@@ -594,8 +603,10 @@ function App() {
                 })}
               </>
             )}
-            {page === 7 && (
-              <Grid
+            {(page === 7 || page === 5) && (
+              <Workbook
+                key={page}
+                summary={page === 5}
                 s={s}
                 busy={busy}
                 load={load}
@@ -692,33 +703,6 @@ function App() {
                     <button disabled={busy}>Ստեղծել</button>
                   </form>
                 )}
-              </>
-            )}
-            {page === 5 && (
-              <>
-                <input
-                  type="month"
-                  value={s.day.slice(0, 7)}
-                  onChange={(e) =>
-                    e.target.value && load("", null, e.target.value + "-01")
-                  }
-                />
-                <p>Հաշվարկը ներառում է ամսվա ստեղծված ստուգաթերթերը։</p>
-                {s.month.map((m, i) => (
-                  <article id={"item-" + i} key={i}>
-                    <h3>
-                      {m.site} · {m.phase}
-                    </h3>
-                    <strong>
-                      Հանձնված՝ {m.sent} / {m.planned} ({m.percent}%)
-                    </strong>
-                    <progress value={m.sent} max={m.planned} />
-                    <p>
-                      Հաստատված՝ {m.approved} · «Ոչ»՝ {m.no} · Չի կիրառվում՝{" "}
-                      {m.na}
-                    </p>
-                  </article>
-                ))}
               </>
             )}
             {page === 4 &&

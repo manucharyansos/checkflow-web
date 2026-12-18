@@ -1,0 +1,381 @@
+main:has(.workbook) {
+  max-width: none;
+  padding: 0 16px 14px;
+}
+main:has(.workbook) header {
+  height: 48px;
+}
+.workbook {
+  min-width: 0;
+}
+.workbook.expanded {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 9;
+  overflow: auto;
+  padding: 10px;
+}
+main:has(.expanded) [role="alert"] {
+  position: fixed;
+  right: 12px;
+  top: 45px;
+  z-index: 14;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 10px 0;
+}
+.tools :is(input, button, select),
+.wbEditor button {
+  font-size: 13px;
+  padding: 8px 12px;
+}
+.tools button:last-child {
+  margin-left: auto;
+}
+.wbTitle,
+.wbInfo {
+  text-align: center;
+  padding: 10px;
+  background: var(--wb-navy);
+  color: white;
+  font: bold calc(var(--fs) + 4px)/1.4 Arial;
+  text-transform: uppercase;
+}
+.wbInfo {
+  font: italic var(--fs)/1.4 Arial;
+  background: var(--wb-weekend);
+  color: var(--wb-ink);
+  text-transform: none;
+  padding: 7px;
+  margin-bottom: 10px;
+}
+.wbScroll,
+.scrollStats {
+  overflow: auto;
+  color-scheme: light;
+}
+.wbScroll {
+  height: calc(100dvh - 234px);
+  min-height: 365px;
+  background: var(--wb-paper);
+  border: 1px solid var(--wb-line);
+}
+.expanded .wbScroll {
+  height: calc(100dvh - 182px);
+}
+.workbook table {
+  border-spacing: 0;
+  min-width: 100%;
+  font:
+    var(--fs)/1.42 Arial,
+    sans-serif;
+  color: var(--wb-ink);
+  background: var(--wb-paper);
+}
+.wbScroll table {
+  table-layout: fixed;
+}
+.wbScroll thead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.workbook :is(td, th) {
+  text-align: center;
+  padding: 5px;
+  overflow-wrap: anywhere;
+  border-right: 1px solid var(--wb-line);
+  border-bottom: 1px solid var(--wb-line);
+}
+.workbook th {
+  background: var(--wb-header);
+  color: #fff;
+  font-weight: 600;
+  padding: 7px 4px;
+}
+.wbScroll .g0 {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+}
+.wbScroll th[style],
+.wbScroll td[style] {
+  z-index: 2;
+}
+.wbScroll .g1,
+.reports h4:first-child {
+  background: var(--wb-band);
+}
+.workbook td {
+  background: var(--wb-paper);
+}
+.workbook tr:nth-child(even) td {
+  background: var(--wb-stripe);
+}
+.wbScroll td {
+  height: var(--rh);
+  padding: 0;
+}
+.wbScroll tr.weekend td {
+  background: var(--wb-weekend);
+}
+.weekend .day {
+  color: #ae1722;
+  font-weight: bold;
+}
+.weekend .date {
+  font-weight: bold;
+}
+.wbScroll tr:hover td {
+  background: #e0f0ff;
+  color: #112940;
+}
+.wbScroll :is(button, select) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: calc(var(--rh) - 1px);
+  background: transparent;
+  padding: 2px 4px;
+  color: inherit;
+  font: inherit;
+  margin: 0;
+}
+.wbScroll .mine:focus,
+.wbScroll .mine:hover,
+.readCell:hover {
+  outline: 2px solid #138149;
+  outline-offset: -2px;
+  cursor: pointer;
+}
+.wbScroll .mine {
+  background: #ebf6fe;
+  color: #11395b;
+}
+.wbScroll .yes {
+  color: #145e37;
+  background: #e1f7e9;
+}
+.wbScroll .no {
+  color: #8d2727;
+  background: #ffe4e2;
+}
+.wbScroll .na {
+  color: #784513;
+  background: #fff4da;
+}
+.wbHint,
+.reports p {
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 7px 0;
+}
+.wbModal {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #10203866;
+  z-index: 12;
+}
+.wbModal section {
+  background: var(--bg);
+  padding: 20px;
+  border-radius: 16px;
+  width: min(94vw, 540px);
+  max-height: 80vh;
+  overflow: auto;
+}
+.summaryPage {
+  padding: 0 0 18px;
+  color: var(--wb-ink);
+  background: var(--wb-paper);
+  font: calc(var(--fs) + 1px)/1.55 Arial;
+}
+.facts,
+.reports {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin: 18px;
+}
+.facts div {
+  display: grid;
+  grid-template-columns: 40% 60%;
+}
+.facts :is(strong, span) {
+  padding: 8px;
+  border: 1px solid var(--wb-line);
+  overflow-wrap: anywhere;
+}
+.facts strong {
+  background: var(--wb-weekend);
+}
+.reports {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.reports:has(> div:only-child) {
+  display: block;
+}
+.reports table {
+  width: 100%;
+  min-width: 490px;
+}
+.reports td:first-child {
+  text-align: left;
+}
+.reports h4 {
+  background: var(--wb-header);
+  color: white;
+  text-transform: uppercase;
+  margin: 12px 0 0;
+  padding: 10px;
+}
+.reports li {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--wb-line);
+}
+.diagram {
+  padding: 22px;
+  border: 1px solid var(--wb-line);
+  align-self: start;
+  margin-top: 12px;
+}
+.diagram h3,
+.legend {
+  text-align: center;
+  justify-content: center;
+}
+.plot {
+  display: flex;
+  margin-top: 20px;
+  overflow: auto;
+}
+.barGroup {
+  flex: 1;
+  min-width: 45px;
+}
+.bars {
+  height: 200px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 3px;
+  border-bottom: 1px solid #94a3b8;
+  background: repeating-linear-gradient(
+    to top,
+    #ced8e5 0px,
+    transparent 1px,
+    transparent 40px
+  );
+}
+.bars div {
+  position: relative;
+  width: 30%;
+  max-width: 32px;
+  background: #487aba;
+}
+.bars div + div {
+  background: #be514e;
+}
+.bars span {
+  position: absolute;
+  bottom: 100%;
+  text-align: center;
+  width: 100%;
+  font-size: 11px;
+}
+.tick {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 11px;
+  margin: 8px auto;
+  max-height: 145px;
+}
+.wbEditor {
+  padding: 8px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 8px 0;
+}
+.editFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  max-height: 32vh;
+  overflow: auto;
+  gap: 12px;
+}
+.editFields label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  min-width: 0;
+}
+.editFields input[type="color"] {
+  padding: 0;
+  width: 100%;
+}
+.editFields textarea {
+  margin: 0;
+}
+.columnEditor div {
+  display: grid;
+  grid-template-columns: 1fr 80px 42px 42px 110px;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.columnEditor label {
+  display: flex;
+  align-items: center;
+}
+.wbEditor button:disabled {
+  opacity: 0.4;
+}
+@media (max-width: 940px) {
+  .facts,
+  .reports {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 8px;
+  }
+  .wbScroll td[style],
+  .wbScroll th[style],
+  .wbScroll .g0 {
+    position: static !important;
+  }
+  .wbScroll .date,
+  .wbScroll thead tr:nth-child(2) th:first-child {
+    position: sticky !important;
+    left: 0;
+  }
+  .wbScroll {
+    height: 58dvh;
+  }
+  .columnEditor div {
+    grid-template-columns: 1fr 48px 48px;
+  }
+  .columnEditor div input:first-child:not([type="checkbox"]) {
+    grid-column: 1/-1;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .tools :is(button, input, select) {
+    font-size: 12px;
+    padding: 7px;
+  }
+  main:has(.workbook) {
+    padding: 0 8px;
+  }
+}
