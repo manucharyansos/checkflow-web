@@ -1,0 +1,591 @@
+.layout {
+  --muted: #65758c;
+  --accent: #215ce1;
+  --bg: #f5f7fb;
+  --line: #e3e9f2;
+  grid-template-columns: 222px minmax(0, 1fr);
+  font:
+    14px/1.5 "Segoe UI",
+    Arial,
+    sans-serif;
+}
+.layout.dark {
+  --bg: #0d1525;
+  --accent: #9dbeff;
+  --line: #334158;
+  --muted: #aec0da;
+}
+.layout aside {
+  background: #101e38;
+  color: #eff5ff;
+  border: 0;
+  padding: 24px 14px;
+}
+.layout aside h2 {
+  font-size: 22px;
+  letter-spacing: -0.7px;
+  gap: 11px;
+  margin: 0 0 35px;
+}
+.layout aside b {
+  background: #3578ff;
+  border-radius: 10px;
+  padding: 2px 10px;
+  box-shadow: 0 4px 16px #3976ff45;
+}
+.layout aside button {
+  color: #c4d1e6;
+  font-weight: 500;
+  font-size: 14px;
+  gap: 13px;
+  padding: 13px 14px;
+  margin: 4px 0;
+  border-radius: 9px;
+}
+.layout aside button:hover {
+  background: #1c3052;
+  color: white;
+}
+.layout aside button.active {
+  background: #2866ec;
+  color: white;
+}
+.layout aside button:last-child {
+  margin-top: 26px;
+  border-top: 1px solid #ffffff20;
+  border-radius: 0;
+}
+.layout main:has(.daily),
+.layout main:has(.workbook) {
+  padding: 0 3% 28px;
+  max-width: 1680px;
+}
+.layout main:has(.workbook) {
+  max-width: none;
+  padding: 0 16px;
+}
+.layout main header {
+  height: 72px;
+  gap: 5px;
+  margin-bottom: 22px;
+}
+.layout main header > button {
+  font-size: 13px;
+  max-width: 210px;
+  overflow-wrap: anywhere;
+  padding: 10px;
+  font-weight: 500;
+}
+.crumb {
+  margin-right: auto;
+  min-width: 0;
+  color: var(--muted);
+}
+.viewSwitch {
+  display: flex;
+  gap: 4px;
+  background: var(--line);
+  padding: 4px;
+  border-radius: 12px;
+}
+.viewSwitch button {
+  padding: 8px 12px;
+  margin: 0;
+  width: auto;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--muted);
+  gap: 7px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.viewSwitch button[aria-pressed="true"] {
+  background: var(--card);
+  box-shadow: 0 2px 4px #0c204c13;
+  color: var(--accent);
+}
+.daily svg,
+.viewSwitch svg {
+  width: 17px;
+  height: 17px;
+}
+.dayIntro,
+.dayControls,
+.dateStepper,
+.filterBar,
+.toolsToday,
+.phaseTabs,
+.dayTask,
+.member,
+.completion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dayIntro,
+.filterBar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.daily h1 {
+  font-size: 28px;
+  margin: 0;
+  letter-spacing: -0.7px;
+}
+.sub,
+.daily small,
+.footCount,
+.emptyDay {
+  color: var(--muted);
+  font-weight: 400;
+}
+.sub {
+  margin-top: 2px;
+  font-size: 13px;
+}
+.dateStepper,
+.register,
+.kpis button {
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 7px #10387004;
+}
+.dateStepper {
+  border-radius: 10px;
+  gap: 0;
+}
+.dateStepper button,
+.phaseTabs button,
+.register td button {
+  background: transparent;
+  color: var(--accent);
+  padding: 9px;
+  font-size: 13px;
+}
+.dateStepper input {
+  padding: 8px 3px;
+  border: 0;
+  color: inherit;
+}
+.dayControls > button {
+  font-size: 13px;
+  padding: 10px 15px;
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 23px 0;
+}
+.kpis button {
+  border-radius: 15px;
+  justify-content: flex-start;
+  color: var(--ink);
+  text-align: left;
+  gap: 13px;
+  padding: 19px 16px;
+}
+.kpis button[aria-pressed="true"] {
+  border-color: #90b4ff;
+  box-shadow: 0 0 0 1px #2265ee18;
+}
+.kpiIcon,
+.avatar,
+.dusk,
+.dawn,
+.ratio,
+.ratio span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.kpiIcon {
+  width: 43px;
+  height: 43px;
+  background: #edf3ff;
+  color: #306ae5;
+  border-radius: 13px;
+}
+.kpiIcon svg {
+  width: 22px;
+  height: 22px;
+}
+.kpis button:nth-child(2) .kpiIcon {
+  background: #e4f8fb;
+  color: #098ba7;
+}
+.kpis button:nth-child(3) .kpiIcon {
+  background: #def8ed;
+  color: #008b63;
+}
+.kpis button:nth-child(4) .kpiIcon {
+  background: #fff0df;
+  color: #c76b07;
+}
+.kpis strong {
+  display: block;
+  font-size: 26px;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+.daily small {
+  font-size: 12px;
+}
+.ratio {
+  width: 44px;
+  height: 44px;
+  border-radius: 100%;
+  margin-left: auto;
+}
+.ratio span {
+  font-size: 11px;
+  background: var(--card);
+  border-radius: 100%;
+  width: 36px;
+  height: 36px;
+}
+.register {
+  border-radius: 16px;
+  overflow: hidden;
+}
+.filterBar {
+  padding: 16px 18px;
+}
+.phaseTabs {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.phaseTabs button {
+  color: var(--muted);
+  padding: 9px 13px;
+}
+.phaseTabs button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.toolsToday label {
+  position: relative;
+}
+.toolsToday svg {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  color: var(--muted);
+}
+.toolsToday input,
+.toolsToday select {
+  padding: 9px 10px;
+  font-size: 13px;
+}
+.toolsToday input {
+  padding-left: 34px;
+  width: 180px;
+}
+.register table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.register th,
+.register td {
+  border-top: 1px solid var(--line);
+  padding: 14px 10px;
+}
+.register th {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--bg);
+  font-weight: 500;
+}
+.register tr > :first-child {
+  padding-left: 20px;
+}
+.register tr > :last-child {
+  padding-right: 16px;
+}
+.register tbody tr {
+  cursor: pointer;
+}
+.register tbody tr:hover {
+  background: var(--soft);
+}
+.register strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.register small {
+  display: block;
+}
+.dawn,
+.dusk {
+  width: 37px;
+  height: 37px;
+  border-radius: 11px;
+}
+.dawn {
+  background: #fff4de;
+  color: #be7500;
+}
+.dusk {
+  background: #eeebff;
+  color: #7354ce;
+}
+.avatar {
+  width: 31px;
+  height: 31px;
+  background: #e5ecff;
+  color: #3152ac;
+  border-radius: 100%;
+  font-weight: bold;
+}
+.av1 {
+  background: #dcf5ed;
+  color: #127557;
+}
+.av2 {
+  background: #f1e8ff;
+  color: #7841aa;
+}
+.av3 {
+  background: #ffeadf;
+  color: #a14e29;
+}
+.register td > svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.past,
+.past small {
+  color: #ce6128;
+}
+.completion progress {
+  margin: 0;
+  width: clamp(44px, 6vw, 110px);
+  height: 7px;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--line);
+}
+.completion progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.completion progress::-webkit-progress-value {
+  background: #3176ee;
+  border-radius: 8px;
+}
+.completion progress:indeterminate {
+  opacity: 0.5;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  border-radius: 22px;
+  padding: 5px 10px;
+  background: #edf1f7;
+  color: #51647b;
+  white-space: nowrap;
+}
+.chip:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: currentColor;
+}
+.c-approved {
+  color: #027653;
+  background: #e0f8ee;
+}
+.c-draft {
+  color: #9d6309;
+  background: #fff3d6;
+}
+.c-submitted {
+  color: #245ec7;
+  background: #e5efff;
+}
+.c-returned {
+  color: #ba3946;
+  background: #ffe4e8;
+}
+.register td button {
+  margin-left: auto;
+  padding: 6px 0;
+  gap: 6px;
+  white-space: nowrap;
+}
+.footCount,
+.emptyDay {
+  border-top: 1px solid var(--line);
+  padding: 15px 20px;
+  font-size: 12px;
+}
+.emptyDay {
+  text-align: center;
+  padding: 42px 12px;
+  font-size: 15px;
+}
+.emptyDay button {
+  margin: 12px auto 0;
+}
+@media (max-width: 1250px) {
+  .ratio {
+    display: none;
+  }
+  .kpis button {
+    padding: 14px 10px;
+    gap: 8px;
+  }
+  .layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .register td,
+  .register th {
+    padding: 12px 5px;
+  }
+  .register .avatar {
+    display: none;
+  }
+}
+@media (max-width: 1080px) {
+  .layout {
+    display: block;
+  }
+  .layout aside {
+    position: sticky;
+    top: 0;
+    display: flex;
+    overflow: auto;
+    padding: 5px;
+    z-index: 8;
+  }
+  .layout aside h2 {
+    display: none;
+  }
+  .layout aside button,
+  .layout aside button:last-child {
+    margin: 0;
+    white-space: nowrap;
+    padding: 11px 13px;
+    border: none;
+    font-size: 13px;
+  }
+  .layout aside button.active {
+    order: -1;
+  }
+}
+@media (max-width: 810px) {
+  .layout main header {
+    height: auto;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .layout main header > button {
+    margin: 1px 0;
+    padding: 7px;
+  }
+  .crumb:has(.viewSwitch) {
+    order: 4;
+    width: 100%;
+  }
+  .viewSwitch button {
+    flex: 1;
+    font-size: 12px;
+    padding: 8px 3px;
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .kpiIcon {
+    width: 33px;
+    height: 33px;
+  }
+  .kpis strong {
+    font-size: 21px;
+  }
+  .kpis button {
+    padding: 10px;
+    gap: 8px;
+  }
+  .daily h1 {
+    font-size: 22px;
+  }
+  .filterBar {
+    padding: 12px;
+  }
+  .toolsToday,
+  .dayControls {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .toolsToday label,
+  .toolsToday select {
+    flex: 1;
+    min-width: 122px;
+  }
+  .toolsToday input {
+    width: 100%;
+  }
+  .register table,
+  .register tbody {
+    display: block;
+  }
+  .register thead {
+    display: none;
+  }
+  .register tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding: 15px;
+    border-top: 1px solid var(--line);
+    align-items: center;
+  }
+  .register tbody tr td {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .register tbody td:nth-child(even) {
+    justify-self: end;
+  }
+  .register td button {
+    margin: 0;
+  }
+  .dayControls > button {
+    padding: 9px;
+  }
+  .dayControls {
+    gap: 6px;
+  }
+  .dateStepper input {
+    font-size: 13px;
+  }
+  .register tbody td:nth-child(2) {
+    max-width: 125px;
+  }
+  .register .member {
+    display: block;
+  }
+  .dayTask {
+    gap: 7px;
+  }
+  .daily small {
+    font-size: 11px;
+  }
+  .phaseTabs button {
+    padding: 8px;
+  }
+  .layout main:has(.daily) {
+    padding: 0 12px 24px;
+  }
+}

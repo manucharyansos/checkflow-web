@@ -19,6 +19,8 @@ import {
   Download,
 } from "lucide-react";
 import "./style.css";
+import { Today, ViewSwitch } from "./Today";
+import { ChartColumn, Link2, UserCircle, Table2 } from "lucide-react";
 const labels = {
   pending: "Սպասում է",
   draft: "Սևագիր",
@@ -46,15 +48,18 @@ const icons = [
   ClipboardCheck,
   Users,
   History,
-  ClipboardCheck,
-  Users,
-  ClipboardCheck,
-  Users,
+  ChartColumn,
+  Link2,
+  Table2,
+  UserCircle,
 ];
 const values = (e) => Object.fromEntries(new FormData(e.currentTarget));
+const emptyQuery = { site: "", phase: "", search: "", metric: 0 };
 function App() {
+  const [query, setQuery] = useState(emptyQuery);
+
   const [s, set] = useState<any>(),
-    [page, go] = useState(7),
+    [page, go] = useState(0),
     [run, open] = useState<any>(),
     [ans, edit] = useState<any[]>([]),
     [err, msg] = useState(""),
@@ -77,7 +82,8 @@ function App() {
       sessionStorage.removeItem("token");
       set(undefined);
       open(null);
-      go(7);
+      go(0);
+      setQuery(emptyQuery);
     }
     const o = await res.json();
     if (!res.ok) throw Error(o.message || "Սխալ");
@@ -105,7 +111,8 @@ function App() {
         if (path === "logout") {
           sessionStorage.removeItem("token");
           set(undefined);
-          go(7);
+          go(0);
+          setQuery(emptyQuery);
           open(null);
           pick(null);
           return;
@@ -158,7 +165,22 @@ function App() {
     admin = me.role === "admin",
     mgr = me.role !== "worker";
   const sites = Array.from(new Set<string>(forms.map((f) => f.site)));
-  const person = (id) => users.find((u) => u.id === id)?.name || "#" + id;
+  const person = (id) =>
+    id === me.id ? me.name : users.find((u) => u.id === id)?.name || "#" + id;
+  const navigate = (target) => {
+    if (target === 0) {
+      setQuery(emptyQuery);
+      load("", null, null);
+    }
+    go(target);
+    open(null);
+    pick(null);
+    msg("");
+  };
+  const inspect = (r) => {
+    open(r);
+    edit(r.answers || r.items.map(() => ({ value: null, note: "" })));
+  };
   const change = (i, obj) =>
     edit(ans.map((a, j) => (i === j ? { ...a, ...obj } : a)));
   const send = (action, feedback = "") =>
@@ -214,6 +236,7 @@ function App() {
           <b>✓</b> CheckFlow
         </h2>
         {menu.map((name, i) => {
+          if (i === 7) return null;
           let Icon = icons[i];
           return (
             (i === 6
@@ -221,13 +244,10 @@ function App() {
               : mgr || i < 2 || i >= 7 || (s.lead && [3, 5].includes(i))) && (
               <button
                 key={i}
-                className={page === i ? "active" : ""}
-                onClick={() => {
-                  go(i);
-                  open(null);
-                  pick(null);
-                  msg("");
-                }}
+                className={
+                  page === i || (page === 7 && i === 0) ? "active" : ""
+                }
+                onClick={() => navigate(i)}
               >
                 <Icon />
                 {name}
@@ -242,6 +262,15 @@ function App() {
       </aside>
       <main>
         <header>
+          <div className="crumb">
+            {[0, 7].includes(page) && !run ? (
+              <ViewSwitch month={page === 7} change={navigate} busy={busy} />
+            ) : run ? (
+              "Ստուգաթերթ"
+            ) : (
+              "CheckFlow"
+            )}
+          </div>
           <button
             onClick={() => {
               open(null);
@@ -251,10 +280,10 @@ function App() {
             {me.name}
             {s.lead ? " · Սեկցիայի ղեկավար" : ""}
           </button>
-          <button onClick={() => theme(!dark)}>
+          <button title="Փոխել գունային ռեժիմը" onClick={() => theme(!dark)}>
             {dark ? <Sun /> : <Moon />}
           </button>
-          <button disabled={busy} onClick={() => load()}>
+          <button title="Թարմացնել" disabled={busy} onClick={() => load()}>
             <RefreshCw />
           </button>
         </header>
@@ -353,86 +382,19 @@ function App() {
           </section>
         ) : (
           <>
-            <div className="row">
-              {![5, 7].includes(page) && (
-                <h1>{page ? menu[page] : "Ստուգումներ"}</h1>
-              )}
-              {page === 0 && (
-                <div className="row">
-                  <input
-                    type="date"
-                    value={s.day}
-                    onChange={(e) => load("", null, e.target.value)}
-                  />
-                  <button title="CSV" onClick={report}>
-                    <Download />
-                  </button>
-                </div>
-              )}
-            </div>
+            {![0, 5, 7].includes(page) && <h1>{menu[page]}</h1>}
             {page === 0 && (
-              <>
-                <div className="stats">
-                  {[
-                    runs.length,
-                    runs.filter((r) =>
-                      ["approved", "submitted"].includes(r.status),
-                    ).length,
-                    runs.filter((r) => r.late).length,
-                  ].map((n, i) => (
-                    <article id={"item-" + i} key={i}>
-                      {[<ClipboardCheck />, <Check />, <Clock />][i]}
-                      <h2>{n}</h2>
-                      {["Ընդամենը", "Հանձնված", "Ուշացած"][i]}
-                    </article>
-                  ))}
-                </div>
-                {!runs.length && <p>Այս օրվա համար ստուգումներ չկան։</p>}
-                {Array.from(new Set<string>(runs.map((r) => r.site))).map(
-                  (site) => (
-                    <article key={site}>
-                      <h3>
-                        <Building2 />
-                        {site}
-                      </h3>
-                      {runs
-                        .filter((r) => r.site === site)
-                        .map((r) => (
-                          <button
-                            key={r.id}
-                            className="task"
-                            onClick={() => {
-                              open(r);
-                              edit(
-                                r.answers ||
-                                  r.items.map(() => ({
-                                    value: null,
-                                    note: "",
-                                  })),
-                              );
-                            }}
-                          >
-                            {r.phase}{" "}
-                            {(mgr || s.lead) && (
-                              <small>
-                                {r.assignee
-                                  ? person(r.assignee)
-                                  : r.author
-                                    ? person(r.author)
-                                    : "Չկցված"}
-                              </small>
-                            )}
-                            <small>{r.due.slice(11, 16)}</small>
-                            <span className={r.status}>
-                              {labels[r.status]}
-                            </span>{" "}
-                            ›
-                          </button>
-                        ))}
-                    </article>
-                  ),
-                )}
-              </>
+              <Today
+                s={s}
+                person={person}
+                load={load}
+                busy={busy}
+                report={report}
+                inspect={inspect}
+                labels={labels}
+                query={query}
+                setQuery={setQuery}
+              />
             )}
             {page === 1 &&
               (!issues.length ? (
