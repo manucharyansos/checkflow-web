@@ -1,3 +1,4 @@
+import { Kiosk, CardSettings } from "./Kiosk";
 import { Workbook } from "./Workbook";
 import { Leads, Profile } from "./Panels";
 import { useState, useEffect, useRef } from "react";
@@ -24,6 +25,7 @@ import { ChartColumn, Link2, UserCircle, Table2 } from "lucide-react";
 const stamp = (v: string) =>
   v?.replace(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}).*$/, "$3.$2.$1 $4");
 const actions = {
+  card: "Մուտքի քարտը փոփոխվել է",
   save: "Սևագիրը պահպանվել է",
   submit: "Հանձնվել է",
   approve: "Հաստատվել է",
@@ -133,6 +135,13 @@ const icons = [
 const values = (e) => Object.fromEntries(new FormData(e.currentTarget));
 const emptyQuery = { site: "", phase: "", search: "", metric: 0 };
 function App() {
+  const [manage, manageMode] = useState(false);
+  useEffect(() => {
+    const sync = () => manageMode(location.hash === "#/manage");
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+
   const [query, setQuery] = useState(emptyQuery);
 
   const [s, set] = useState<any>(),
@@ -159,7 +168,8 @@ function App() {
       pick(null);
       edit([]);
       sessionStorage.removeItem("token");
-      history.replaceState(null, "", location.pathname);
+      if (path !== "login") manageMode(false);
+      if (path !== "login") history.replaceState(null, "", location.pathname);
       set(undefined);
       open(null);
       go(0);
@@ -201,6 +211,7 @@ function App() {
         if (path === "login") sessionStorage.token = o.token;
         if (path === "logout") {
           sessionStorage.removeItem("token");
+          manageMode(false);
           history.replaceState(null, "", location.pathname);
           set(undefined);
           go(0);
@@ -360,6 +371,17 @@ function App() {
       {err} ×
     </p>
   );
+  if (!s && !manage)
+    return sessionStorage.token ? (
+      <div className="login">{err || "Բեռնվում է…"}</div>
+    ) : (
+      <Kiosk
+        admin={() => {
+          history.pushState(null, "", "#/manage");
+          manageMode(true);
+        }}
+      />
+    );
   if (!s)
     return (
       <div className="login">
@@ -372,7 +394,14 @@ function App() {
           <h2>
             <b>✓</b> CheckFlow
           </h2>
-          <h1>Մուտք</h1>
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => history.back()}
+          >
+            ← Բաժիններ
+          </button>
+          <h1>Կառավարում</h1>
           <input name="email" type="email" placeholder="Էլ․ փոստ" required />
           <input
             name="password"
@@ -912,6 +941,7 @@ function App() {
             )}
             {page === 3 && (
               <>
+                {admin && <CardSettings users={users} />}
                 {admin && (
                   <Leads
                     sites={sites}
