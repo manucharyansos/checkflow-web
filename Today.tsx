@@ -238,8 +238,8 @@ export function Today({
               const who = name(r);
               const canEdit =
                 ["pending", "draft", "returned"].includes(r.status) &&
-                (r.assignee === me.id ||
-                  (!r.assignee && me.role !== "worker")) &&
+                me.role === "worker" &&
+                r.assignee === me.id &&
                 (!r.author || r.author === me.id);
               return (
                 <tr key={r.id} onClick={() => inspect(r)}>

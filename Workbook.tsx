@@ -437,14 +437,23 @@ function Editor({ cfg, change, save, close, cols, text, colors, busy }) {
     </section>
   );
 }
-export function Workbook({ s, load, inspect, person, labels, busy, summary }) {
+export function Workbook({
+  s,
+  load,
+  inspect,
+  person,
+  labels,
+  busy,
+  summary,
+  navigate,
+}) {
   const [siteChoice, pickSite] = useState(
       sessionStorage.getItem("sheetSite" + s.me.id) || "",
     ),
     [phase, pickPhase] = useState(
       sessionStorage.getItem("sheetPhase" + s.me.id) || "",
     ),
-    [report, view] = useState(summary),
+    report = summary,
     [draft, edit] = useState<any>(null),
     [wide, expand] = useState(false),
     [detail, detailDay] = useState("");
@@ -579,6 +588,8 @@ export function Workbook({ s, load, inspect, person, labels, busy, summary }) {
         return cells.get(c.id)?.map(({ r, i }) => {
           const a = r.answers?.[i],
             own =
+              s.me.role === "worker" &&
+              (!r.author || r.author === s.me.id) &&
               r.assignee === s.me.id &&
               ["pending", "draft", "returned"].includes(r.status);
           const title =
@@ -719,14 +730,14 @@ export function Workbook({ s, load, inspect, person, labels, busy, summary }) {
             onClick={() => {
               sessionStorage.setItem("sheetPhase" + s.me.id, t.phase);
               pickPhase(t.phase);
-              view(false);
+              if (report) navigate(7);
               detailDay("");
             }}
           >
             {t.phase}
           </button>
         ))}
-        <button className={report ? "" : "ghost"} onClick={() => view(true)}>
+        <button className={report ? "" : "ghost"} onClick={() => navigate(5)}>
           Ամփոփագիր
         </button>
         {s.me.role === "admin" && f && !draft && (

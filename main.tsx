@@ -81,6 +81,33 @@ const labels = {
   working: "Ընթացքի մեջ",
   closed: "Լուծված",
 };
+const routes = [
+  "today",
+  "issues",
+  "templates",
+  "staff",
+  "history",
+  "summary",
+  "assignments",
+  "month",
+  "profile",
+];
+function routeState(user, page, day, id = null) {
+  return { user, page, day, id };
+}
+function address({ page, id }) {
+  return "#/" + routes[page] + (id ? "/inspection/" + id : "");
+}
+function allowed(user, lead, i) {
+  return (
+    !!routes[i] &&
+    (i === 6
+      ? user.role === "admin"
+      : user.role !== "worker" ||
+        [0, 1, 5, 7, 8].includes(i) ||
+        (lead && i === 3))
+  );
+}
 const menu = [
   "Այսօր",
   "Խնդիրներ",
@@ -132,6 +159,7 @@ function App() {
       pick(null);
       edit([]);
       sessionStorage.removeItem("token");
+      history.replaceState(null, "", location.pathname);
       set(undefined);
       open(null);
       go(0);
@@ -173,6 +201,7 @@ function App() {
         if (path === "login") sessionStorage.token = o.token;
         if (path === "logout") {
           sessionStorage.removeItem("token");
+          history.replaceState(null, "", location.pathname);
           set(undefined);
           go(0);
           setQuery(emptyQuery);
@@ -186,7 +215,8 @@ function App() {
       document
         .querySelectorAll("form[data-dirty]")
         .forEach((f) => f.removeAttribute("data-dirty"));
-      open(null);
+      if (run && history.state?.id === run.id) history.back();
+      else open(null);
       pick(null);
       return true;
     } catch (e) {
@@ -198,8 +228,89 @@ function App() {
     }
   }
   useEffect(() => {
-    if (sessionStorage.token) load();
+    if (sessionStorage.token) {
+      const entry = history.state;
+      const day = entry?.day;
+      api("state" + (day ? "?day=" + encodeURIComponent(day) : ""))
+        .then((snapshot) => {
+          if (
+            entry?.user === snapshot.me.id &&
+            allowed(snapshot.me, snapshot.lead, entry.page)
+          ) {
+            go(entry.page);
+            const row = (entry.page === 0 ? snapshot.runs : snapshot.grid).find(
+              (x) => x.id === entry.id,
+            );
+            if (row) {
+              open(row);
+              edit(
+                row.answers || row.items.map(() => ({ value: null, note: "" })),
+              );
+            } else if (entry.id) {
+              const list = routeState(snapshot.me.id, entry.page, snapshot.day);
+              history.replaceState(list, "", address(list));
+            }
+          } else history.replaceState(null, "", location.pathname);
+          set(snapshot);
+        })
+        .catch(() => msg("Չհաջողվեց բեռնել էջը։"));
+    }
   }, []);
+  useEffect(() => {
+    if (!s) return;
+    const entry = history.state;
+    if (entry?.user !== s.me.id) {
+      const start = routeState(s.me.id, 0, s.day);
+      history.replaceState(start, "", address(start));
+    } else if (entry.day !== s.day && !entry.id) {
+      history.replaceState({ ...entry, day: s.day }, "");
+    }
+    const back = async () => {
+      const dest = history.state;
+      if (dest?.user !== s.me.id || !allowed(s.me, s.lead, dest.page)) {
+        const home = routeState(s.me.id, 0, s.day);
+        history.replaceState(home, "", address(home));
+        go(0);
+        open(null);
+        pick(null);
+        return;
+      }
+      pick(null);
+      msg("");
+      open(null);
+      go(dest.page);
+      let snapshot = s;
+      if (dest.day !== s.day) {
+        try {
+          snapshot = await api("state?day=" + encodeURIComponent(dest.day));
+          if (
+            location.hash !== address(dest) ||
+            history.state?.user !== s.me.id
+          )
+            return;
+          set(snapshot);
+        } catch {
+          msg("Չհաջողվեց բեռնել ընտրված օրը։");
+          return;
+        }
+      }
+      if (dest.id) {
+        const row = (dest.page === 0 ? snapshot.runs : snapshot.grid).find(
+          (x) => x.id === dest.id,
+        );
+        if (row) {
+          open(row);
+          edit(row.answers || row.items.map(() => ({ value: null, note: "" })));
+        } else {
+          const list = routeState(s.me.id, dest.page, snapshot.day);
+          history.replaceState(list, "", address(list));
+          msg("Ստուգաթերթն այլևս հասանելի չէ։");
+        }
+      }
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [s]);
   const lastPage = useRef(page);
   const [offline, disconnected] = useState(false);
   useEffect(() => {
@@ -281,6 +392,11 @@ function App() {
   const person = (id) =>
     id === me.id ? me.name : users.find((u) => u.id === id)?.name || "#" + id;
   const navigate = (target) => {
+    if (!allowed(me, s.lead, target)) return;
+    if (target !== page || run) {
+      const dest = routeState(me.id, target, s.day);
+      history.pushState(dest, "", address(dest));
+    }
     if (target === 0) {
       setQuery(emptyQuery);
       load("", null, null);
@@ -291,6 +407,8 @@ function App() {
     msg("");
   };
   const inspect = (r) => {
+    const dest = routeState(me.id, page, s.day, r.id);
+    history.pushState(dest, "", address(dest));
     open(r);
     edit(r.answers || r.items.map(() => ({ value: null, note: "" })));
   };
@@ -306,8 +424,8 @@ function App() {
   const editable =
     run &&
     ["pending", "draft", "returned"].includes(run.status) &&
-    ((!run.assignee && mgr && ![5, 7].includes(page)) ||
-      run.assignee === me.id) &&
+    me.role === "worker" &&
+    run.assignee === me.id &&
     (!run.author || run.author === me.id);
   function report() {
     const csv = [
@@ -348,17 +466,32 @@ function App() {
         <h2>
           <b>✓</b> CheckFlow
         </h2>
+        {run && (
+          <button
+            className="active"
+            aria-current="page"
+            onClick={() => window.scrollTo(0, 0)}
+          >
+            <ClipboardCheck />
+            Ստուգաթերթ · {run.phase}
+          </button>
+        )}
         {menu.map((name, i) => {
           if (i === 7) return null;
           let Icon = icons[i];
           return (
-            (i === 6
-              ? admin
-              : mgr || i < 2 || i >= 7 || (s.lead && [3, 5].includes(i))) && (
+            allowed(me, s.lead, i) && (
               <button
                 key={i}
+                aria-current={
+                  !run && (page === i || (page === 7 && i === 0))
+                    ? "page"
+                    : undefined
+                }
                 className={
-                  page === i || (page === 7 && i === 0) ? "active" : ""
+                  !run && (page === i || (page === 7 && i === 0))
+                    ? "active"
+                    : ""
                 }
                 onClick={() => navigate(i)}
               >
@@ -388,7 +521,7 @@ function App() {
             {[0, 7].includes(page) && !run ? (
               <ViewSwitch month={page === 7} change={navigate} busy={busy} />
             ) : run ? (
-              "Ստուգաթերթ"
+              (page === 7 ? "Ամսական աղյուսակ" : menu[page]) + " / Ստուգաթերթ"
             ) : (
               menu[page]
             )}
@@ -411,7 +544,7 @@ function App() {
         {alert}
         {run ? (
           <section>
-            <button className="ghost" onClick={() => open(null)}>
+            <button className="ghost" onClick={() => history.back()}>
               <ArrowLeft />
               Վերադառնալ
             </button>
@@ -419,9 +552,17 @@ function App() {
               {run.site} · {run.phase}
             </h1>
             <p>
-              {stamp(run.due)} · {labels[run.status]}{" "}
-              {run.author && person(run.author)}
+              {stamp(run.due)} · {labels[run.status]} Պատասխանատու՝{" "}
+              {run.assignee ? person(run.assignee) : "Չկցված"}
             </p>
+            {!editable && (
+              <p className="tag">
+                Միայն դիտում ·{" "}
+                {run.assignee
+                  ? "Լրացնում է նշանակված պատասխանատուն։"
+                  : "Նախ անհրաժեշտ է նշանակել պատասխանատու։"}
+              </p>
+            )}
             {run.feedback && <p>{run.feedback}</p>}
             <progress
               max={ans.length}
@@ -433,18 +574,26 @@ function App() {
                   <strong>
                     {i + 1}. {q}
                   </strong>
-                  <div className="row">
-                    {["yes", "no", "na"].map((v, j) => (
-                      <button
-                        disabled={!editable}
-                        key={v}
-                        className={ans[i].value === v ? v : "ghost"}
-                        onClick={() => change(i, { value: v })}
-                      >
-                        {["Այո", "Ոչ", "Չի կիրառվում"][j]}
-                      </button>
-                    ))}
-                  </div>
+                  {!editable ? (
+                    <span className="tag">
+                      {{ yes: "Այո", no: "Ոչ", na: "Չի կիրառվում" }[
+                        ans[i].value
+                      ] || "Չլրացված"}
+                    </span>
+                  ) : (
+                    <div className="row">
+                      {["yes", "no", "na"].map((v, j) => (
+                        <button
+                          disabled={!editable}
+                          key={v}
+                          className={ans[i].value === v ? v : "ghost"}
+                          onClick={() => change(i, { value: v })}
+                        >
+                          {["Այո", "Ոչ", "Չի կիրառվում"][j]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 {["no", "na"].includes(ans[i].value) && (
                   <textarea
@@ -735,16 +884,14 @@ function App() {
               <Workbook
                 key={page}
                 summary={page === 5}
+                navigate={navigate}
                 s={s}
                 busy={busy}
                 load={load}
                 person={person}
                 labels={labels}
                 inspect={(r, i) => {
-                  open(r);
-                  edit(
-                    r.answers || r.items.map(() => ({ value: null, note: "" })),
-                  );
+                  inspect(r);
                   requestAnimationFrame(() =>
                     document
                       .getElementById("item-" + i)
