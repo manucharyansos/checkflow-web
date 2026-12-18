@@ -1,3 +1,4 @@
+import { Grid, Leads, Profile } from "./Panels";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -35,6 +36,8 @@ const menu = [
   "Պատմություն",
   "Ամփոփագիր",
   "Կցումներ",
+  "Աղյուսակ",
+  "Իմ էջը",
 ];
 const icons = [
   House,
@@ -44,11 +47,13 @@ const icons = [
   History,
   ClipboardCheck,
   Users,
+  ClipboardCheck,
+  Users,
 ];
 const values = (e) => Object.fromEntries(new FormData(e.currentTarget));
 function App() {
   const [s, set] = useState<any>(),
-    [page, go] = useState(0),
+    [page, go] = useState(7),
     [run, open] = useState<any>(),
     [ans, edit] = useState<any[]>([]),
     [err, msg] = useState(""),
@@ -66,10 +71,12 @@ function App() {
       body: JSON.stringify(data),
     });
     if (res.status === 401) {
+      pick(null);
+      edit([]);
       sessionStorage.removeItem("token");
       set(undefined);
       open(null);
-      go(0);
+      go(7);
     }
     const o = await res.json();
     if (!res.ok) throw Error(o.message || "Սխալ");
@@ -81,6 +88,8 @@ function App() {
     try {
       if (path) {
         let o = await api(path, data);
+        if (path.startsWith("users/") || path === "section-leads")
+          msg("Փոփոխությունները պահպանվել են։");
         if (path.endsWith("/owners"))
           msg(
             o.today
@@ -89,9 +98,9 @@ function App() {
           );
         if (path === "login") sessionStorage.token = o.token;
         if (path === "logout") {
-          sessionStorage.clear();
+          sessionStorage.removeItem("token");
           set(undefined);
-          go(0);
+          go(7);
           open(null);
           pick(null);
           return;
@@ -142,6 +151,7 @@ function App() {
   let { me, runs, issues, forms, users } = s,
     admin = me.role === "admin",
     mgr = me.role !== "worker";
+  const sites = Array.from(new Set<string>(forms.map((f) => f.site)));
   const person = (id) => users.find((u) => u.id === id)?.name || "#" + id;
   const change = (i, obj) =>
     edit(ans.map((a, j) => (i === j ? { ...a, ...obj } : a)));
@@ -155,7 +165,7 @@ function App() {
   const editable =
     run &&
     ["pending", "draft", "returned"].includes(run.status) &&
-    (!run.assignee || run.assignee === me.id) &&
+    ((!run.assignee && mgr && page !== 7) || run.assignee === me.id) &&
     (!run.author || run.author === me.id);
   function report() {
     const csv = [
@@ -199,7 +209,9 @@ function App() {
         {menu.map((name, i) => {
           let Icon = icons[i];
           return (
-            (i === 6 ? admin : mgr || i < 2) && (
+            (i === 6
+              ? admin
+              : mgr || i < 2 || i >= 7 || (s.lead && [3, 5].includes(i))) && (
               <button
                 key={i}
                 className={page === i ? "active" : ""}
@@ -223,7 +235,15 @@ function App() {
       </aside>
       <main>
         <header>
-          <strong>{me.name}</strong>
+          <button
+            onClick={() => {
+              open(null);
+              go(8);
+            }}
+          >
+            {me.name}
+            {s.lead ? " · Սեկցիայի ղեկավար" : ""}
+          </button>
           <button onClick={() => theme(!dark)}>
             {dark ? <Sun /> : <Moon />}
           </button>
@@ -251,7 +271,7 @@ function App() {
               value={ans.filter((a) => a.value).length}
             />
             {run.items.map((q, i) => (
-              <article key={i}>
+              <article id={"item-" + i} key={i}>
                 <div className="row">
                   <strong>
                     {i + 1}. {q}
@@ -351,7 +371,7 @@ function App() {
                     ).length,
                     runs.filter((r) => r.late).length,
                   ].map((n, i) => (
-                    <article key={i}>
+                    <article id={"item-" + i} key={i}>
                       {[<ClipboardCheck />, <Check />, <Clock />][i]}
                       <h2>{n}</h2>
                       {["Ընդամենը", "Հանձնված", "Ուշացած"][i]}
@@ -384,7 +404,7 @@ function App() {
                             }}
                           >
                             {r.phase}{" "}
-                            {mgr && (
+                            {(mgr || s.lead) && (
                               <small>
                                 {r.assignee
                                   ? person(r.assignee)
@@ -574,11 +594,62 @@ function App() {
                 })}
               </>
             )}
+            {page === 7 && (
+              <Grid
+                s={s}
+                busy={busy}
+                load={load}
+                person={person}
+                labels={labels}
+                inspect={(r, i) => {
+                  open(r);
+                  edit(
+                    r.answers || r.items.map(() => ({ value: null, note: "" })),
+                  );
+                  requestAnimationFrame(() =>
+                    document
+                      .getElementById("item-" + i)
+                      ?.scrollIntoView({ block: "center" }),
+                  );
+                }}
+              />
+            )}
+            {page === 8 && (
+              <Profile
+                key={me.id + me.updated_at}
+                u={me}
+                self={true}
+                sites={sites}
+                load={load}
+                busy={busy}
+              />
+            )}
             {page === 3 && (
               <>
+                {admin && (
+                  <Leads
+                    sites={sites}
+                    users={users}
+                    leads={s.leads}
+                    busy={busy}
+                    load={load}
+                  />
+                )}
                 {users.map((u) => (
                   <article key={u.id}>
                     {u.name} · {u.email} · {u.site || u.role}
+                    {admin && u.role !== "admin" && (
+                      <details key={u.updated_at}>
+                        <summary>Խմբագրել</summary>
+                        <Profile
+                          u={u}
+                          self={false}
+                          sites={sites}
+                          load={load}
+                          busy={busy}
+                        />
+                      </details>
+                    )}
                   </article>
                 ))}
                 {admin && (
@@ -634,7 +705,7 @@ function App() {
                 />
                 <p>Հաշվարկը ներառում է ամսվա ստեղծված ստուգաթերթերը։</p>
                 {s.month.map((m, i) => (
-                  <article key={i}>
+                  <article id={"item-" + i} key={i}>
                     <h3>
                       {m.site} · {m.phase}
                     </h3>
