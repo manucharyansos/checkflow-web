@@ -297,17 +297,22 @@ export function Kiosk({ admin }) {
   }, []);
   useEffect(() => {
     let active = true;
-    list([]);
-    loadingSet(true);
+    list(site ? [] : sites.map((label) => ({ label })));
+    loadingSet(!!site);
     request("cards" + (site ? "?site=" + encodeURIComponent(site) : ""))
       .then((data) => {
         if (active) {
+          if (!Array.isArray(data)) throw Error();
           list(data);
           msg("");
         }
       })
       .catch((e) => {
-        if (active) msg(message(e));
+        if (active) {
+          msg(e.status === 404
+            ? "Քարտերի ծառայությունը չի գտնվել։ Թարմացրու CheckFlow API-ն։"
+            : message(e));
+        }
       })
       .finally(() => {
         if (active) loadingSet(false);

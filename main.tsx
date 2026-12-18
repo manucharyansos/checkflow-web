@@ -95,7 +95,7 @@ const routes = [
   "profile",
 ];
 function routeState(user, page, day, id = null) {
-  return { user, page, day, id };
+  return { user, page, day, id, management: true };
 }
 function address({ page, id }) {
   return "#/" + routes[page] + (id ? "/inspection/" + id : "");
@@ -134,6 +134,18 @@ const icons = [
 ];
 const values = (e) => Object.fromEntries(new FormData(e.currentTarget));
 const emptyQuery = { site: "", phase: "", search: "", metric: 0 };
+// Restore only pages reached through the explicit management entrance.
+// Shared devices must not reopen an old dashboard at the public root.
+const initial = history.state;
+if (sessionStorage.token && (!initial?.management || location.hash !== address(initial))) {
+  const previous = sessionStorage.token;
+  sessionStorage.removeItem("token");
+  history.replaceState(null, "", location.pathname);
+  fetch("/api/logout", {
+    method: "POST",
+    headers: { Accept: "application/json", Authorization: "Bearer " + previous },
+  }).catch(() => {});
+}
 function App() {
   const [manage, manageMode] = useState(false);
   useEffect(() => {
@@ -532,7 +544,7 @@ function App() {
         })}
         <button onClick={() => load("logout", {})}>
           <LogOut />
-          Ելք
+          Ելք դեպի բաժիններ
         </button>
       </aside>
       <main
