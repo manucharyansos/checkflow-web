@@ -124,7 +124,7 @@ const menu = [
 ];
 // Sidebar groups: daily work, setup, other. Same pages and permissions as before.
 const menuGroups: [string, number[]][] = [
-  ["Ամենօրյա", [0, 1, 7, 5]],
+  ["Ամենօրյա", [0, 1, 5]],
   ["Կարգավորումներ", [2, 6, 3]],
   ["Այլ", [4, 8]],
 ];
@@ -549,7 +549,7 @@ function App() {
               <small className="navGroup">{title}</small>
               {visible.map((i) => {
                 const Icon = icons[i];
-                const on = !run && page === i;
+                const on = !run && (page === i || (page === 7 && i === 5));
                 const open = i === 1 && openIssues;
                 return (
                   <button
@@ -587,8 +587,8 @@ function App() {
             <Menu />
           </button>
           <div className="crumb">
-            {[0, 7].includes(page) && !run ? (
-              <ViewSwitch month={page === 7} change={navigate} busy={busy} />
+            {page === 7 && !run ? (
+              "Ամփոփագիր / Ամսական թերթ"
             ) : run ? (
               (page === 7 ? "Ամսական աղյուսակ" : menu[page]) + " / Ստուգաթերթ"
             ) : (

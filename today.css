@@ -1777,3 +1777,150 @@
   accent-color: #d93036;
   flex-shrink: 0;
 }
+
+/* ---- Today: one-line summary and collapsible list ---- */
+.daySummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 4px 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.daySummary b {
+  color: var(--ink);
+  font-size: 16px;
+}
+.daySummary .ok b {
+  color: #16a34a;
+}
+.daySummary .warn b {
+  color: #c26a06;
+}
+.daily .showAll {
+  width: 100%;
+  justify-content: center;
+  padding: 12px;
+  border: 1px dashed var(--line);
+}
+.footCount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.footCount button {
+  padding: 6px 12px;
+}
+
+/* ---- Day calendar popover ---- */
+.calWrap {
+  position: relative;
+}
+.dateStepper .dateField {
+  background: transparent;
+  color: inherit;
+  font-weight: 500;
+  gap: 7px;
+  padding: 9px 10px;
+}
+.calShade {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+}
+.dayCal {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -40px;
+  z-index: 20;
+  width: 300px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 14px 34px #0c204c2e;
+  padding: 12px;
+}
+.dayCalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.dayCal button {
+  background: transparent;
+  color: inherit;
+  font-weight: 500;
+  padding: 6px;
+}
+.dayCalGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+.dayCalGrid small {
+  font-size: 11px;
+  color: var(--muted);
+  padding-bottom: 2px;
+}
+.dayCal .dc {
+  height: 34px;
+  border-radius: 8px;
+  font-size: 13px;
+  padding: 0;
+  justify-content: center;
+  position: relative;
+}
+.dayCal .dc:hover {
+  background: var(--soft);
+}
+.dc.d-ok { background: #e7f6ec; color: #15803d; }
+.dc.d-blue { background: #eaf1ff; color: #1d4ed8; }
+.dc.d-warn { background: #fff1dc; color: #b45309; }
+.dc.d-bad { background: #fdeaea; color: #c62828; }
+.dc.d-plan { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.dc.now { font-weight: 800; }
+.dc.now::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dayCal .dc.sel {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.dayCalLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 10px;
+  font-size: 11px;
+}
+.dayCalLegend span {
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.dayCalLegend .d-ok { background: #e7f6ec; color: #15803d; }
+.dayCalLegend .d-blue { background: #eaf1ff; color: #1d4ed8; }
+.dayCalLegend .d-warn { background: #fff1dc; color: #b45309; }
+.dayCalLegend .d-bad { background: #fdeaea; color: #c62828; }
+.dayCal .dayCalToday {
+  width: 100%;
+  margin-top: 10px;
+  justify-content: center;
+}
+@media (max-width: 600px) {
+  .dayCal {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    top: 90px;
+    transform: translateX(-50%);
+  }
+}

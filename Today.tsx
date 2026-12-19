@@ -183,6 +183,78 @@ function AreaBoard({ s, runs, person, pickSite, inspect, manager }) {
     </>
   );
 }
+
+// ---- Day calendar (2026-12): month grid coloured by that day's checklists ----
+const monthNames = "Հունվար Փետրվար Մարտ Ապրիլ Մայիս Հունիս Հուլիս Օգոստոս Սեպտեմբեր Հոկտեմբեր Նոյեմբեր Դեկտեմբեր".split(" ");
+function dayTone(rows, today, day) {
+  if (!rows.length) return "";
+  if (rows.some((r) => (r.answers || []).some((a) => a?.value === "no") && r.status !== "approved")) return "bad";
+  if (rows.every((r) => r.status === "approved")) return "ok";
+  if (rows.every((r) => ["submitted", "approved"].includes(r.status))) return "blue";
+  return day < today ? "warn" : day === today ? "blue" : "plan";
+}
+function DayCalendar({ s, load, busy, today, close }) {
+  const [y, m] = s.day.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const offset = (first.getUTCDay() + 6) % 7; // Monday first
+  const grid = s.grid || [];
+  const iso = (d) => y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  const go = (day) => {
+    close();
+    load("", null, day);
+  };
+  const shiftMonth = (n) => {
+    const d = new Date(Date.UTC(y, m - 1 + n, 1));
+    load("", null, d.toISOString().slice(0, 10));
+  };
+  return (
+    <div className="dayCal" onClick={(e) => e.stopPropagation()}>
+      <div className="dayCalHead">
+        <button disabled={busy} onClick={() => shiftMonth(-1)} title="Նախորդ ամիս">
+          <ChevronLeft />
+        </button>
+        <strong>
+          {monthNames[m - 1]} {y}
+        </strong>
+        <button disabled={busy} onClick={() => shiftMonth(1)} title="Հաջորդ ամիս">
+          <ChevronRight />
+        </button>
+      </div>
+      <div className="dayCalGrid">
+        {["Երկ", "Երք", "Չրք", "Հնգ", "Ուրբ", "Շբթ", "Կիր"].map((d) => (
+          <small key={d}>{d}</small>
+        ))}
+        {Array.from({ length: offset }, (_, i) => (
+          <span key={"e" + i} />
+        ))}
+        {Array.from({ length: count }, (_, i) => {
+          const day = iso(i + 1);
+          const tone = dayTone(grid.filter((r) => r.day === day), today, day);
+          return (
+            <button
+              key={day}
+              disabled={busy}
+              className={"dc " + (tone ? "d-" + tone : "") + (day === s.day ? " sel" : "") + (day === today ? " now" : "")}
+              onClick={() => go(day)}
+            >
+              {i + 1}
+            </button>
+          );
+        })}
+      </div>
+      <div className="dayCalLegend">
+        <span className="d-ok">Հաստատված</span>
+        <span className="d-blue">Հանձնված</span>
+        <span className="d-warn">Թերի</span>
+        <span className="d-bad">«Ոչ»</span>
+      </div>
+      <button className="ghost dayCalToday" disabled={busy} onClick={() => go(today)}>
+        Այսօր
+      </button>
+    </div>
+  );
+}
 export function Today({
   s,
   person,
@@ -198,6 +270,8 @@ export function Today({
   const { site, phase, search, metric } = query;
   const patch = (data) => setQuery({ ...query, ...data });
   const [menu, showMenu] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [cal, showCal] = useState(false);
   const ctx = {
     day: s.day,
     runs,
@@ -262,18 +336,17 @@ export function Today({
             <button title="Նախորդ օր" disabled={busy} onClick={() => shift(-1)}>
               <ChevronLeft />
             </button>
-            <label className="dateField">
-              {s.day.split("-").reverse().join(".")}
-              <input
-                aria-label="Ամսաթիվ"
-                type="date"
-                value={s.day}
-                disabled={busy}
-                onChange={(e) =>
-                  e.target.value && load("", null, e.target.value)
-                }
-              />
-            </label>
+            <div className="calWrap">
+              <button className="dateField" aria-expanded={cal} onClick={() => showCal(!cal)} title="Ընտրել օրը օրացույցից">
+                <CalendarDays /> {s.day.split("-").reverse().join(".")}
+              </button>
+              {cal && (
+                <>
+                  <div className="calShade" onClick={() => showCal(false)} />
+                  <DayCalendar s={s} load={load} busy={busy} today={today} close={() => showCal(false)} />
+                </>
+              )}
+            </div>
             <button title="Հաջորդ օր" disabled={busy} onClick={() => shift(1)}>
               <ChevronRight />
             </button>
@@ -318,37 +391,22 @@ export function Today({
           </div>
         </div>
       </div>
-      <div className="kpis">
-        {captions.map((label, i) => {
-          const Icon = icons[i];
-          return (
-            <button
-              key={label}
-              aria-pressed={metric === i}
-              onClick={() => patch({ metric: metric === i ? 0 : i })}
-            >
-              <span className="kpiIcon">
-                <Icon />
-              </span>
-              <span>
-                <small>{label}</small>
-                <strong>{base.filter(filters[i]).length}</strong>
-              </span>
-              {i === 1 && (
-                <span
-                  className="ratio"
-                  style={{
-                    background:
-                      "conic-gradient(#2478f5 " + ratio + "%,var(--line) 0)",
-                  }}
-                >
-                  <span>{ratio}%</span>
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <p className="daySummary">
+        <span>
+          <strong>{base.length}</strong> ստուգաթերթ
+        </span>
+        <span>
+          <strong>{base.filter(sent).length}</strong> հանձնված ({ratio}%)
+        </span>
+        <span className="ok">
+          <strong>{base.filter((r) => r.status === "approved").length}</strong> հաստատված
+        </span>
+        {base.filter(late).length > 0 && (
+          <span className="warn">
+            <strong>{base.filter(late).length}</strong> ժամկետանց
+          </span>
+        )}
+      </p>
       <AreaBoard
         s={s}
         runs={runs}
@@ -362,6 +420,12 @@ export function Today({
           );
         }}
       />
+      {!current && !showAll && (
+        <button className="ghost showAll" onClick={() => setShowAll(true)}>
+          Ցույց տալ բոլոր {runs.length} ստուգաթերթերը ըստ աշխատակցի
+        </button>
+      )}
+      {(current || showAll) && (
       <div className="register">
         <div className="filterBar">
           <div className="phaseTabs">
@@ -390,7 +454,10 @@ export function Today({
               <select
                 aria-label="Տարածք"
                 value={current}
-                onChange={(e) => patch({ site: e.target.value, phase: "" })}
+                onChange={(e) => {
+                  if (!e.target.value) setShowAll(true);
+                  patch({ site: e.target.value, phase: "" });
+                }}
               >
                 <option value="">Բոլոր տարածքները</option>
                 {sites.map((v) => (
@@ -507,8 +574,18 @@ export function Today({
         )}
         <div className="footCount">
           {list.length} / {runs.length} ստուգաթերթ
+          <button
+            className="ghost"
+            onClick={() => {
+              setShowAll(false);
+              setQuery({ site: "", phase: "", search: "", metric: 0 });
+            }}
+          >
+            Թաքցնել
+          </button>
         </div>
       </div>
+      )}
     </div>
   );
 }
