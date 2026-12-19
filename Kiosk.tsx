@@ -28,8 +28,13 @@ import {
   RotateCw,
 } from "lucide-react";
 import "./kiosk.css";
-const sites = ["Գրասենյակ", "Արտադրամաս 1", "Արտադրամաս 2"];
-const symbols = [Building2, Factory, Warehouse];
+const PIN = 4;
+const symbol = (name: string) =>
+  /արտադր|ցեխ|տեղամաս|factory/i.test(name)
+    ? Factory
+    : /պահեստ|warehouse/i.test(name)
+      ? Warehouse
+      : Building2;
 const choices = [
   ["yes", "Այո", Check],
   ["no", "Ոչ", X],
@@ -79,17 +84,44 @@ async function photo(file: File) {
   if (data.length > 220000) throw Error();
   return data;
 }
-export function CardSettings({ users }) {
-  const [site, choose] = useState(sites[0]),
-    [worker, select] = useState(0);
+export function CardSettings({ users, sites }) {
+  const [site, choose] = useState(sites[0] || ""),
+    [worker, select] = useState(0),
+    [status, setStatus] = useState<any[]>([]),
+    [saved, bump] = useState(0);
+  useEffect(() => {
+    if (!site) return;
+    let live = true;
+    request(
+      "card-list?site=" + encodeURIComponent(site),
+      null,
+      sessionStorage.token,
+    )
+      .then((d) => live && setStatus(d))
+      .catch(() => live && setStatus([]));
+    return () => {
+      live = false;
+    };
+  }, [site, saved]);
+  const staff = users.filter((u) => u.role === "worker" && u.site === site);
+  const info = (id) => status.find((c) => c.worker === id);
+  if (!sites.length)
+    return (
+      <details className="cardSetup">
+        <summary>
+          <Camera /> Kiosk՝ բաժիններ, քարտեր և PIN կոդեր
+        </summary>
+        <p>Նախ ստեղծիր ստուգաթերթ․ դրա տարածքը կհայտնվի որպես բաժին։</p>
+      </details>
+    );
   return (
     <details className="cardSetup">
       <summary>
-        <Camera /> Բաժինների նկարներ և աշխատակիցների PIN կոդեր
+        <Camera /> Kiosk՝ բաժիններ, քարտեր և PIN կոդեր
       </summary>
       <p>
-        Քարտի անունն ու նկարը տեսանելի են առանց մուտքի։ Կարող ես օգտագործել
-        միայն անունը կամ սկզբնատառերը։
+        Kiosk-ում երևում են բոլոր տարածքները, որոնք ունեն ստուգաթերթ։ Քարտի
+        անունն ու նկարը տեսանելի են առանց մուտքի։ PIN-ը 4 թվանշան է։
       </p>
       <label>
         Բաժին
@@ -105,24 +137,46 @@ export function CardSettings({ users }) {
           ))}
         </select>
       </label>
-      <label>
-        Քարտ
-        <select value={worker} onChange={(e) => select(+e.target.value)}>
-          <option value={0}>Բաժնի նկար</option>
-          {users
-            .filter((u) => u.role === "worker" && u.site === site)
-            .map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} · {u.email}
-              </option>
-            ))}
-        </select>
-      </label>
-      <Settings key={site + ":" + worker} site={site} worker={worker} />
+      <div className="cardList">
+        <button
+          type="button"
+          aria-pressed={worker === 0}
+          onClick={() => select(0)}
+        >
+          <Camera /> Բաժնի նկար
+        </button>
+        {staff.map((u) => {
+          const c = info(u.id);
+          const state = !c ? "off" : c.has_pin ? "on" : "need";
+          return (
+            <button
+              type="button"
+              key={u.id}
+              aria-pressed={worker === u.id}
+              onClick={() => select(u.id)}
+            >
+              {c?.label || u.name}
+              <em className={state}>
+                {state === "on"
+                  ? "Ակտիվ"
+                  : state === "need"
+                    ? "Պետք է PIN"
+                    : "Անջատված"}
+              </em>
+            </button>
+          );
+        })}
+      </div>
+      <Settings
+        key={site + ":" + worker}
+        site={site}
+        worker={worker}
+        done={() => bump((x) => x + 1)}
+      />
     </details>
   );
 }
-function Settings({ site, worker }) {
+function Settings({ site, worker, done }) {
   const [card, set] = useState<any>(),
     [info, msg] = useState(""),
     [busy, wait] = useState(false);
@@ -151,8 +205,13 @@ function Settings({ site, worker }) {
         },
         token,
       );
-      set(remove ? {} : { ...card, id: true, pin: "" });
+      set(
+        remove
+          ? {}
+          : { ...card, id: true, has_pin: card.has_pin || !!card.pin, pin: "" },
+      );
       msg(remove ? "Քարտն անջատված է։" : "Պահպանված է։");
+      done();
     } catch (e) {
       msg(message(e));
     } finally {
@@ -179,18 +238,20 @@ function Settings({ site, worker }) {
             />
           </label>
           <label>
-            {card.id
+            {card.has_pin
               ? "Նոր PIN · դատարկ թող՝ գործողը պահպանելու համար"
-              : "Անհատական PIN · 6 թվանշան"}
+              : "PIN · 4 թվանշան"}
             <input
-              required={!card.id}
+              required={!card.has_pin}
               type="password"
               autoComplete="new-password"
-              pattern="[0-9]{6}"
+              pattern="[0-9]{4}"
               inputMode="numeric"
-              maxLength={6}
+              maxLength={4}
               value={card.pin || ""}
-              onChange={(e) => set({ ...card, pin: e.target.value })}
+              onChange={(e) =>
+                set({ ...card, pin: e.target.value.replace(/\D/g, "") })
+              }
             />
           </label>
         </>
@@ -232,7 +293,7 @@ function Settings({ site, worker }) {
       </label>
       <div className="row">
         <button disabled={busy}>
-          {worker && !card.id ? "Ակտիվացնել քարտը" : "Պահել"}
+          {worker && !card.has_pin ? "Ակտիվացնել քարտը" : "Պահել"}
         </button>
         {!!worker && card.id && (
           <button
@@ -307,8 +368,8 @@ export function Kiosk({ admin }) {
   }, []);
   useEffect(() => {
     let active = true;
-    list(site ? [] : sites.map((label) => ({ label })));
-    loadingSet(!!site);
+    list([]);
+    loadingSet(true);
     request("cards" + (site ? "?site=" + encodeURIComponent(site) : ""))
       .then((data) => {
         if (active) {
@@ -367,7 +428,7 @@ export function Kiosk({ admin }) {
     }
   }
   function enter(code) {
-    if (code.length !== 6 || busy) return;
+    if (code.length !== PIN || busy) return;
     work(async (active) => {
       const data = await request("pin", { card: who.id, pin: code });
       if (!active()) {
@@ -391,10 +452,10 @@ export function Kiosk({ admin }) {
   }
   function input(value) {
     if (busy) return;
-    const v = value.replace(/\D/g, "").slice(0, 6);
+    const v = value.replace(/\D/g, "").slice(0, PIN);
     type(v);
     msg("");
-    if (v.length === 6) enter(v);
+    if (v.length === PIN) enter(v);
   }
   const isClose = (r) => /փակ|clos/i.test(r.phase);
   const canFill = (r) => ["pending", "draft", "returned"].includes(r.status);
@@ -477,7 +538,7 @@ export function Kiosk({ admin }) {
           ) : (
             <div className={"deck " + (site ? "people" : "")}>
               {cards.map((c, i) => {
-                const Icon = symbols[i % 3];
+                const Icon = symbol(c.label);
                 return (
                   <button
                     className={"tile tone" + (i % 3)}
@@ -528,7 +589,7 @@ export function Kiosk({ admin }) {
               />
             </label>
             <div className="dots">
-              {Array.from({ length: 6 }, (_, i) => (
+              {Array.from({ length: PIN }, (_, i) => (
                 <i key={i} className={i < pin.length ? "filled" : ""} />
               ))}
             </div>
@@ -600,7 +661,7 @@ function Checklist({ r, busy, editable, save }) {
     (a) => a.value && (a.value === "yes" || a.note?.trim()),
   );
   function patch(i, x) {
-    set(answers.map((a, j) => (j === i ? { ...a, ...x } : a)));
+    set((all) => all.map((a, j) => (j === i ? { ...a, ...x } : a)));
   }
   return (
     <div className="sheet">
@@ -609,7 +670,14 @@ function Checklist({ r, busy, editable, save }) {
           {r.phase} · {r.due.slice(11, 16)}
         </strong>
         {editable ? (
-          count + " / " + r.items.length
+          <span className="progress">
+            <b>
+              {count} / {r.items.length}
+            </b>
+            <i>
+              <i style={{ width: (100 * count) / r.items.length + "%" }} />
+            </i>
+          </span>
         ) : (
           <strong>
             <Check />
@@ -618,49 +686,52 @@ function Checklist({ r, busy, editable, save }) {
         )}
       </div>
       {r.feedback && <p>{r.feedback}</p>}
-      {r.items.map((item, i) => (
-        <div key={i} className="question">
-          <ItemPicture src={r.photos?.[i]} item={item} />
-          <strong>
-            {i + 1}. {item}
-          </strong>
-          <div className="answers">
-            {choices.map(
-              ([key, label, Icon]) =>
-                (editable || answers[i].value === key) && (
-                  <button
-                    key={key}
-                    className={"opt " + key}
-                    aria-pressed={answers[i].value === key}
-                    disabled={!editable || busy}
-                    onClick={() =>
-                      patch(i, {
-                        value: key,
-                        note: key === "yes" ? "" : answers[i].note || "",
-                      })
-                    }
-                  >
-                    <Icon />
-                    {label}
-                  </button>
-                ),
+      <div className="items">
+        {r.items.map((item, i) => (
+          <div key={i} className={"question " + (answers[i].value || "")}>
+            <ItemPicture src={r.photos?.[i]} item={item} />
+            <strong>
+              <em>{i + 1}</em>
+              {item}
+            </strong>
+            <div className="answers">
+              {choices.map(
+                ([key, label, Icon]) =>
+                  (editable || answers[i].value === key) && (
+                    <button
+                      key={key}
+                      className={"opt " + key}
+                      aria-pressed={answers[i].value === key}
+                      disabled={!editable || busy}
+                      onClick={() =>
+                        patch(i, {
+                          value: key,
+                          note: key === "yes" ? "" : answers[i].note || "",
+                        })
+                      }
+                    >
+                      <Icon />
+                      {label}
+                    </button>
+                  ),
+              )}
+            </div>
+            {["no", "na"].includes(answers[i].value) && (
+              <textarea
+                disabled={!editable || busy}
+                maxLength={1500}
+                placeholder={
+                  answers[i].value === "no"
+                    ? "Նկարագրիր խնդիրը (պարտադիր)"
+                    : "Ինչո՞ւ չի կիրառվում (պարտադիր)"
+                }
+                value={answers[i].note || ""}
+                onChange={(e) => patch(i, { note: e.target.value })}
+              />
             )}
           </div>
-          {["no", "na"].includes(answers[i].value) && (
-            <textarea
-              disabled={!editable || busy}
-              maxLength={1500}
-              placeholder={
-                answers[i].value === "no"
-                  ? "Նկարագրիր խնդիրը (պարտադիր)"
-                  : "Ինչո՞ւ չի կիրառվում (պարտադիր)"
-              }
-              value={answers[i].note || ""}
-              onChange={(e) => patch(i, { note: e.target.value })}
-            />
-          )}
-        </div>
-      ))}
+        ))}
+      </div>
       {editable && (
         <div className="submitRow">
           <button

@@ -961,7 +961,7 @@ function App() {
             )}
             {page === 3 && (
               <>
-                {admin && <CardSettings users={users} />}
+                {admin && <CardSettings users={users} sites={sites} />}
                 {admin && (
                   <Leads
                     sites={sites}
