@@ -2995,3 +2995,69 @@ button.svA:hover {
   overflow-wrap: normal;
   hyphens: none;
 }
+.sheetView thead th {
+  white-space: normal;
+  vertical-align: middle;
+  line-height: 1.25;
+  min-width: 70px;
+}
+.svTitle {
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+.svOwner {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.svTools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.svPeople {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.svPeople button {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 4px 12px 4px 4px;
+  font-weight: 500;
+  font-size: 13px;
+  gap: 6px;
+}
+.svPeople button:first-child {
+  padding-left: 12px;
+}
+.svPeople button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
+}
+.svPeople .avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+.svNotes {
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}

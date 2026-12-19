@@ -296,14 +296,26 @@ function SheetView({ s, site, today, load, busy, inspect, person }) {
   );
   const [phasePick, setPhase] = useState("");
   const phase = phases.includes(phasePick) ? phasePick : phases[0] || "";
-  const rows = all.filter((r) => r.site === area && r.phase === phase);
+  const phaseRows = all.filter((r) => r.site === area && r.phase === phase);
+  const who = (r) => r.assignee || r.author;
+  const staff = Array.from(new Set<number>(phaseRows.map(who).filter(Boolean)));
+  const [personPick, setPerson] = useState(0);
+  const pickedPerson = staff.includes(personPick) ? personPick : 0;
+  const rows = pickedPerson ? phaseRows.filter((r) => who(r) === pickedPerson) : phaseRows;
+  const [allDays, setAllDays] = useState(false);
   // columns from item keys, in first-seen order
   const cols = new Map<string, string>();
   rows.forEach((r) => r.items.forEach((q, i) => cols.has(r.keys?.[i] || q) || cols.set(r.keys?.[i] || q, q)));
   const columns = [...cols.entries()];
+  const ownerOf = (k) => {
+    const r = [...rows].reverse().find((x) => x.items.some((q, j) => (x.keys?.[j] || q) === k));
+    return r ? who(r) : null;
+  };
   const [y, m] = s.day.split("-").map(Number);
   const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const days = Array.from({ length: count }, (_, i) => y + "-" + String(m).padStart(2, "0") + "-" + String(i + 1).padStart(2, "0"));
+  const monthDays = Array.from({ length: count }, (_, i) => y + "-" + String(m).padStart(2, "0") + "-" + String(i + 1).padStart(2, "0"));
+  // By default only days that have checklists (plus today); all days on request.
+  const days = allDays ? monthDays : monthDays.filter((d) => d === today || phaseRows.some((r) => r.day === d));
   const wd = ["Կիր", "Երկ", "Երք", "Չրք", "Հնգ", "Ուրբ", "Շբթ"];
   const shift = (n) => load("", null, new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10));
   const name = (id) => (id === s.me.id ? s.me.name : person(id));
@@ -349,23 +361,25 @@ function SheetView({ s, site, today, load, busy, inspect, person }) {
             : layoutText.introA || "Լրացվում է ամեն առավոտ՝ առաջինը ժամանող պատասխանատուի կողմից և ստուգվում Անվտանգության ղեկավարի կողմից։"}
         </small>
       </div>
+      <div className="svTools">
+        <div className="svPeople">
+          <button aria-pressed={!pickedPerson} onClick={() => setPerson(0)}>
+            Բոլոր աշխատակիցները
+          </button>
+          {staff.map((id) => (
+            <button key={id} aria-pressed={pickedPerson === id} onClick={() => setPerson(id)}>
+              <span className={"avatar av" + (id % 4)}>{name(id)[0]}</span>
+              {name(id)}
+            </button>
+          ))}
+        </div>
+        <label className="testSwitch">
+          <input type="checkbox" checked={allDays} onChange={(e) => setAllDays(e.target.checked)} /> Բոլոր օրերը
+        </label>
+      </div>
       <div className="svScroll">
         <table>
           <thead>
-            <tr className="svGroups">
-              <th colSpan={3} className="gD">
-                Օր և ժամանակ
-              </th>
-              <th colSpan={columns.length} className="gQ">
-                {isClosing(phase) ? "Երեկոյան ստուգման և անջատման կետեր" : "Առավոտյան ստուգման կետեր"} (Պատասխանատու)
-              </th>
-              <th colSpan={3} className="gR">
-                Պատասխանատուի ամփոփում
-              </th>
-              <th colSpan={2} className="gS">
-                Անվտանգության ծառայության վերահսկողություն
-              </th>
-            </tr>
             <tr>
               <th className="svSticky">Ամսաթիվ</th>
               <th>Օր</th>
@@ -375,11 +389,11 @@ function SheetView({ s, site, today, load, busy, inspect, person }) {
                   <span>
                     {i + 1}. {q}
                   </span>
+                  {ownerOf(k) && <em className="svOwner">{name(ownerOf(k))}</em>}
                 </th>
               ))}
               <th>Պատասխանատու (Ա.Ա.)</th>
               <th>Ամբողջական կատարում</th>
-              <th>Պատասխանատուի ստորագրություն</th>
               <th>Անվտանգության ղեկավարի կարգավիճակ</th>
               <th className="svNotesH">Նշումներ / Հայտնաբերված խնդիրներ</th>
             </tr>
@@ -438,13 +452,6 @@ function SheetView({ s, site, today, load, busy, inspect, person }) {
                     {rs.length > 0 && sent && <span className={"pill " + (complete ? "t-ok" : "t-bad")}>{complete ? "Այո" : "Ոչ"}</span>}
                     {rs.length > 0 && !sent && answers.some((a) => a?.value) && <span className="pill t-gray">Լրացվում է</span>}
                   </td>
-                  <td className="svSign">
-                    {rs.filter((r) => ["submitted", "approved"].includes(r.status)).length > 0 && (
-                      <span title="Հանձնված է հաշվով (էլեկտրոնային ստորագրություն)">
-                        ✓ {rs.filter((r) => ["submitted", "approved"].includes(r.status)).length}/{rs.length}
-                      </span>
-                    )}
-                  </td>
                   <td>{review && <span className={"pill t-" + reviewTone[review]}>{review}</span>}</td>
                   <td className="svNotes" title={notes.join("\n")}>
                     {notes.join(" · ")}
@@ -471,20 +478,11 @@ function SheetView({ s, site, today, load, busy, inspect, person }) {
                   return rs.length && rs.every((r) => ["submitted", "approved"].includes(r.status) && r.items.every((_, i) => ["yes", "na"].includes(r.answers?.[i]?.value)));
                 }).length}
               </td>
-              <td />
               <td>{days.filter((d) => reviewWord(rows.filter((r) => r.day === d)) === "Հաստատված է").length}</td>
               <td />
             </tr>
           </tfoot>
         </table>
-      </div>
-      <div className="svSignLines">
-        <span>
-          Պատասխանատու անձ՝ <b>{leadName || "—"}</b>
-        </span>
-        <span>
-          Անվտանգության ծառայության ղեկավար՝ <b>{(s.reviewers || []).map((u) => u.name).join(", ") || "—"}</b>
-        </span>
       </div>
       <div className="tmLegend">
         <span>
