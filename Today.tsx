@@ -83,7 +83,7 @@ function phaseState(rows) {
   return { total, filled, tone, text };
 }
 const testPhase = (p) => /\(թեստ\)/.test(p || "");
-function AreaBoard({ s, runs, person, pickSite, inspect, manager }) {
+function AreaBoard({ s, runs, person, pickSite, inspect, manager, load, busy, today }) {
   const [tests, showTests] = useState(false);
   const sites = Array.from(new Set<string>(runs.map((r) => r.site)));
   if (!sites.length) return null;
@@ -158,6 +158,7 @@ function AreaBoard({ s, runs, person, pickSite, inspect, manager }) {
                   </button>
                 );
               })}
+              <AreaMonth s={s} site={site} today={today} load={load} busy={busy} />
               {testCount > 0 && (
                 <button className="testToggle" onClick={() => showTests(!tests)}>
                   {tests ? "Թաքցնել թեստային ձևերը" : "+ " + testCount + " թեստային ձև"}
@@ -200,7 +201,18 @@ function dayTone(rows, today, day) {
   if (rows.some((r) => (r.answers || []).some((a) => a?.value === "no") && r.status !== "approved")) return "bad";
   if (rows.every((r) => r.status === "approved")) return "ok";
   if (rows.every((r) => ["submitted", "approved"].includes(r.status))) return "blue";
-  return day < today ? "warn" : day === today ? "blue" : "plan";
+  if (day < today) return "warn";
+  if (day > today) return "plan";
+  // Today: orange once a deadline has passed without submission, otherwise still open.
+  const now = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Yerevan",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date());
+  return rows.some((r) => !["submitted", "approved"].includes(r.status) && String(r.due).slice(0, 16) < now) ? "warn" : "plan";
 }
 function DayCalendar({ s, load, busy, today, close }) {
   const [y, m] = s.day.split("-").map(Number);
@@ -261,6 +273,50 @@ function DayCalendar({ s, load, busy, today, close }) {
       <button className="ghost dayCalToday" disabled={busy} onClick={() => go(today)}>
         Այսօր
       </button>
+    </div>
+  );
+}
+
+// Month calendar inside each area card: top half = opening, bottom half = closing.
+function AreaMonth({ s, site, today, load, busy }) {
+  const [y, m] = s.day.split("-").map(Number);
+  const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const offset = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+  const rows = (s.grid || []).filter((r) => r.site === site && !testPhase(r.phase));
+  const iso = (d) => y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  const tone = (day, close) => dayTone(rows.filter((r) => r.day === day && isClosing(r.phase) === close), today, day) || "none";
+  return (
+    <div className="areaMonth">
+      <div className="amHead">
+        <strong>
+          {monthNames[m - 1]} {y}
+        </strong>
+        <small>վերև՝ բացում · ներքև՝ փակում</small>
+      </div>
+      <div className="amGrid">
+        {["Ե", "Ե", "Չ", "Հ", "Ու", "Շ", "Կ"].map((d, i) => (
+          <small key={i}>{d}</small>
+        ))}
+        {Array.from({ length: offset }, (_, i) => (
+          <span key={"e" + i} />
+        ))}
+        {Array.from({ length: count }, (_, i) => {
+          const day = iso(i + 1);
+          return (
+            <button
+              key={day}
+              disabled={busy}
+              title={day.split("-").reverse().join(".")}
+              className={"amDay" + (day === s.day ? " sel" : "") + (day === today ? " now" : "")}
+              onClick={() => load("", null, day)}
+            >
+              <i className={"h d-" + tone(day, false)} />
+              <i className={"h d-" + tone(day, true)} />
+              <b>{i + 1}</b>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -418,6 +474,9 @@ export function Today({
       </p>
       <AreaBoard
         s={s}
+        load={load}
+        busy={busy}
+        today={today}
         runs={runs}
         person={(id) => (id === me.id ? me.name : person(id))}
         manager={me.role !== "worker"}
