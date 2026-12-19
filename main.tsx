@@ -103,6 +103,8 @@ function address({ page, id }) {
   return "/" + routes[page] + (id ? "/inspection/" + id : "");
 }
 function allowed(user, lead, i) {
+  // The security chief (reviewer) works with approvals and issues, not with setup pages.
+  if (user.role === "reviewer" && [2, 3].includes(i)) return false;
   return (
     !!routes[i] &&
     (i === 6
@@ -804,7 +806,9 @@ function App() {
                 }}
               />
             )}
-            {page === 9 && mgr && <ApprovalsPage s={s} person={person} load={load} busy={busy} inspect={inspect} />}
+            {page === 9 && mgr && (
+              <ApprovalsPage s={s} person={person} load={load} busy={busy} inspect={inspect} issues={issues} />
+            )}
             {page === 8 && <ProfilePage me={me} lead={s.lead} sites={sites} busy={busy} load={load} />}
             {page === 3 && (
               <StaffPage me={me} users={users} sites={sites} leads={s.leads} forms={forms} admin={admin} busy={busy} load={load} />

@@ -605,7 +605,8 @@ export function Today({
 const issueTone = { open: "bad", working: "warn", closed: "ok" };
 const positions = ["Անվտանգության պետ", "Գլխավոր ինժեներ", "Էլեկտրիկ", "Արտադրամասի պետ", "Գրասենյակի մենեջեր", "Արտաքին կապալառու"];
 export function Issues({ issues, mgr, busy, labels, person, save, users = [] }) {
-  const [status, setStatus] = useState("open");
+  // Start on "Open"; if nothing is open, show everything instead of an empty page.
+  const [status, setStatus] = useState(() => (issues.some((i) => i.status === "open") ? "open" : ""));
   const [site, setSite] = useState("");
   const sites = Array.from(new Set<string>(issues.map((i) => i.site).filter(Boolean)));
   const count = (k) => issues.filter((i) => (!site || i.site === site) && i.status === k).length;

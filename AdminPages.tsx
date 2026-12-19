@@ -505,7 +505,7 @@ export function ProfilePage({ me, lead, sites, busy, load }) {
 // «Դիտողություն կա» (approved with a remark), or sent back.
 // Uses the existing run actions: approve (+ optional feedback) and return.
 const answerWord = { yes: "Այո", no: "Ոչ", na: "Չի կիրառվում" };
-export function ApprovalsPage({ s, person, load, busy, inspect }) {
+export function ApprovalsPage({ s, person, load, busy, inspect, issues = [] }) {
   const [site, setSite] = useState("");
   const [remark, setRemark] = useState<{ id: number; mode: string } | null>(null);
   const [text, setText] = useState("");
@@ -518,6 +518,8 @@ export function ApprovalsPage({ s, person, load, busy, inspect }) {
     .sort((a, b) => String(a.day).localeCompare(String(b.day)) || String(a.submitted).localeCompare(String(b.submitted)));
   const problems = (r) => (r.items || []).map((q, i) => ({ q, i, a: r.answers?.[i] || {} })).filter((x) => x.a.value && x.a.value !== "yes");
   const clean = queue.filter((r) => !problems(r).length);
+  // The issue opened from a "No" answer: show whether it is already handled.
+  const issueOf = (r, q) => issues.find((x) => x.run_id === r.id && x.question === q);
   const critical = (r) => problems(r).some((x) => x.a.value === "no" && (r.critical || []).includes(x.q));
   const act = (r, action, feedback = "") =>
     load("runs/" + r.id, { action, feedback, answers: r.answers, version: r.version });
@@ -591,6 +593,22 @@ export function ApprovalsPage({ s, person, load, busy, inspect }) {
                           {i + 1}. {q}
                           {(r.critical || []).includes(q) && <span className="critTag">Կրիտիկական</span>}
                           {a.note && <em>«{a.note}»</em>}
+                          {a.value === "no" &&
+                            (() => {
+                              const iss = issueOf(r, q);
+                              if (!iss) return null;
+                              return iss.status === "closed" ? (
+                                <span className="issueState ok">
+                                  ✓ Խնդիրը լուծված է{iss.owner ? " · " + iss.owner : ""}
+                                  {iss.resolution ? " · «" + iss.resolution + "»" : ""}
+                                </span>
+                              ) : (
+                                <span className="issueState open">
+                                  Խնդիրը {iss.status === "working" ? "ընթացքի մեջ է" : "բաց է"}
+                                  {iss.owner ? " · " + iss.owner : ""}
+                                </span>
+                              );
+                            })()}
                         </span>
                       </li>
                     ))}
