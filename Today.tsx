@@ -269,99 +269,75 @@ function DayCalendar({ s, load, busy, today, close }) {
   );
 }
 
-// Employees × days for the month: each cell is split, top = opening, bottom = closing.
-// Click a half to open that employee's checklist for that day.
-function TeamMonth({ s, site, today, load, busy, inspect, person }) {
+// ---- Big month calendar + the chosen day's checklists (2026-12) ----
+function MonthBoard({ s, site, today, load, busy }) {
   const [y, m] = s.day.split("-").map(Number);
   const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const offset = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
   const iso = (d) => y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
-  const days = Array.from({ length: count }, (_, i) => iso(i + 1));
-  const wd = ["Կ", "Ե", "Ե", "Չ", "Հ", "Ու", "Շ"];
-  const byId = new Map<number, any>();
-  [...(s.grid || []), ...(s.runs || [])].forEach((r) => byId.set(r.id, { ...(byId.get(r.id) || {}), ...r }));
-  const rows = [...byId.values()].filter((r) => !testPhase(r.phase) && (!site || r.site === site));
-  const sites = Array.from(new Set<string>(rows.map((r) => r.site)));
-  const who = (r) => r.assignee || r.author;
+  const rows = (s.grid || []).filter((r) => !site || r.site === site);
   const shift = (n) => load("", null, new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10));
-  const half = (list, day, close) => {
-    const mine = list.filter((r) => r.day === day && isClosing(r.phase) === close);
+  const bar = (list, day, close) => {
+    const mine = list.filter((r) => isClosing(r.phase) === close);
+    if (!mine.length) return <span className="mbBar d-none" />;
     const tone = dayTone(mine, today, day) || "none";
-    const label = (close ? "Փակում" : "Բացում") + " · " + day.split("-").reverse().join(".");
-    return mine.length ? (
-      <button
-        className={"tmH d-" + tone}
-        title={label}
-        disabled={busy}
-        onClick={() => (mine.length === 1 ? inspect(mine[0]) : load("", null, day))}
-      />
-    ) : (
-      <i className="tmH d-none" title={label} />
+    const done = mine.filter((r) => ["submitted", "approved"].includes(r.status)).length;
+    return (
+      <span className={"mbBar d-" + tone}>
+        {close ? <Sunset /> : <Sunrise />}
+        {done}/{mine.length}
+      </span>
     );
   };
-  if (!rows.length) return null;
   return (
-    <article className="teamMonth">
-      <div className="tmHead">
-        <h3>Աշխատակիցներն ըստ օրերի</h3>
-        <div className="tmNav">
-          <button disabled={busy} onClick={() => shift(-1)} title="Նախորդ ամիս">
-            <ChevronLeft />
+    <article className="monthBoard">
+      <div className="mbHead">
+        <button disabled={busy} onClick={() => shift(-1)} title="Նախորդ ամիս">
+          <ChevronLeft />
+        </button>
+        <h3>
+          {monthNames[m - 1]} {y}
+        </h3>
+        <button disabled={busy} onClick={() => shift(1)} title="Հաջորդ ամիս">
+          <ChevronRight />
+        </button>
+        {s.day !== today && (
+          <button className="ghost mbToday" disabled={busy} onClick={() => load("", null, null)}>
+            Այսօր
           </button>
-          <strong>
-            {monthNames[m - 1]} {y}
-          </strong>
-          <button disabled={busy} onClick={() => shift(1)} title="Հաջորդ ամիս">
-            <ChevronRight />
-          </button>
-        </div>
+        )}
       </div>
-      <div className="tmScroll">
-        <table>
-          <thead>
-            <tr>
-              <th className="tmName">Աշխատակից</th>
-              {days.map((d) => (
-                <th key={d} className={(d === today ? "now " : "") + (d === s.day ? "sel" : "")}>
-                  <button disabled={busy} onClick={() => load("", null, d)} title="Բացել այս օրը">
-                    <small>{wd[new Date(d + "T00:00:00Z").getUTCDay()]}</small>
-                    {+d.slice(8)}
-                  </button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {sites.map((area) => {
-              const inArea = rows.filter((r) => r.site === area);
-              const people = Array.from(new Set<number>(inArea.map(who).filter(Boolean))).sort((a, b) => person(a).localeCompare(person(b)));
-              return (
-                <Fragment key={area}>
-                  {sites.length > 1 && (
-                    <tr className="tmArea">
-                      <td colSpan={days.length + 1}>{area}</td>
-                    </tr>
-                  )}
-                  {people.map((id) => {
-                    const list = inArea.filter((r) => who(r) === id);
-                    return (
-                      <tr key={area + id}>
-                        <td className="tmName">{person(id)}</td>
-                        {days.map((d) => (
-                          <td key={d} className={(d === today ? "now " : "") + (d === s.day ? "sel" : "")}>
-                            <span className="tmCell">
-                              {half(list, d, false)}
-                              {half(list, d, true)}
-                            </span>
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                  })}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className="mbGrid">
+        {["Երկ", "Երք", "Չրք", "Հնգ", "Ուրբ", "Շբթ", "Կիր"].map((d) => (
+          <small key={d}>{d}</small>
+        ))}
+        {Array.from({ length: offset }, (_, i) => (
+          <span key={"e" + i} />
+        ))}
+        {Array.from({ length: count }, (_, i) => {
+          const day = iso(i + 1);
+          const list = rows.filter((r) => r.day === day);
+          const no = list.some((r) => r.status !== "approved" && (r.answers || []).some((a) => a?.value === "no"));
+          return (
+            <button
+              key={day}
+              disabled={busy}
+              className={"mbDay" + (day === s.day ? " sel" : "") + (day === today ? " now" : "") + (list.length ? "" : " empty")}
+              onClick={() => load("", null, day)}
+            >
+              <span className="mbNum">
+                {i + 1}
+                {no && <i className="mbNo" title="Կա «Ոչ» պատասխան" />}
+              </span>
+              {list.length > 0 && (
+                <>
+                  {bar(list, day, false)}
+                  {bar(list, day, true)}
+                </>
+              )}
+            </button>
+          );
+        })}
       </div>
       <div className="tmLegend">
         <span>
@@ -379,8 +355,75 @@ function TeamMonth({ s, site, today, load, busy, inspect, person }) {
         <span>
           <i className="d-plan" /> Առջևում
         </span>
-        <span className="muted">Վերև՝ բացում · ներքև՝ փակում</span>
       </div>
+    </article>
+  );
+}
+function DayList({ s, list, me, labels, person, inspect, busy, title }) {
+  const sites = Array.from(new Set<string>(list.map((r) => r.site)));
+  const name = (r) => {
+    const id = r.assignee || r.author;
+    return id ? (id === me.id ? me.name : person(id)) : "Չկցված";
+  };
+  return (
+    <article className="dayList">
+      <h3>{title}</h3>
+      {!list.length && (
+        <p className="apNote">
+          {me.role === "worker" && !s.lead ? "Ընտրված օրվա համար քեզ ստուգումներ կցված չեն։" : "Այս օրվա համար ստուգումներ չկան։"}
+        </p>
+      )}
+      {sites.map((area) => {
+        const inArea = list.filter((r) => r.site === area);
+        const phases = Array.from(new Set<string>(inArea.map((r) => r.phase))).sort(
+          (a, b) => Number(isClosing(a)) - Number(isClosing(b)) || a.localeCompare(b),
+        );
+        return (
+          <div key={area} className="dlArea">
+            {sites.length > 1 && <h4>{area}</h4>}
+            {phases.map((phase) => (
+              <div key={phase} className="dlPhase">
+                <div className="dlPhaseHead">
+                  <span className={"apIcon " + (isClosing(phase) ? "dusk" : "dawn")}>{isClosing(phase) ? <Sunset /> : <Sunrise />}</span>
+                  <strong>{phase}</strong>
+                  <small>{inArea.find((r) => r.phase === phase)?.due.slice(11, 16)}</small>
+                </div>
+                {inArea
+                  .filter((r) => r.phase === phase)
+                  .map((r) => {
+                    const filled = r.answers?.filter((a) => a?.value).length || 0;
+                    const no = (r.answers || []).filter((a) => a?.value === "no").length;
+                    const canEdit =
+                      ["pending", "draft", "returned"].includes(r.status) &&
+                      me.role === "worker" &&
+                      r.assignee === me.id &&
+                      (!r.author || r.author === me.id);
+                    const remark = r.status === "approved" && r.feedback;
+                    return (
+                      <button key={r.id} className="dlRow" onClick={() => inspect(r)} disabled={busy}>
+                        <span className={"avatar av" + ((r.assignee || 0) % 4)}>{name(r)[0]}</span>
+                        <span className="dlName">{name(r)}</span>
+                        <span className="dlProg">
+                          <progress max={r.items.length} value={filled} />
+                          <small>
+                            {filled}/{r.items.length}
+                          </small>
+                        </span>
+                        {no > 0 && <span className="pill t-bad">{no} «Ոչ»</span>}
+                        {r.late && !["submitted", "approved"].includes(r.status) && <span className="pill t-warn">Ժամկետանց</span>}
+                        <span className={"chip c-" + r.status + (remark ? " c-remark" : "")}>{remark ? "Դիտողություն կա" : labels[r.status]}</span>
+                        <span className="dlAct">
+                          {canEdit ? (filled ? "Շարունակել" : "Լրացնել") : r.status === "submitted" && me.role !== "worker" ? "Ստուգել" : "Դիտել"}
+                          <ArrowRight />
+                        </span>
+                      </button>
+                    );
+                  })}
+              </div>
+            ))}
+          </div>
+        );
+      })}
     </article>
   );
 }
@@ -404,7 +447,6 @@ export function Today({
   const keep = (r) => tests || !hasReal || !testPhase(r.phase);
   const runs = s.runs.filter(keep);
   const sv = { ...s, runs, grid: (s.grid || []).filter(keep) };
-  const [view, setView] = useState("month");
   const { site, phase, search, metric } = query;
   const patch = (data) => setQuery({ ...query, ...data });
   const [menu, showMenu] = useState(false);
@@ -538,15 +580,10 @@ export function Today({
       <div className="dayLayout">
         <div className="dayMain">
           <div className="viewTabs">
-            <button aria-pressed={view === "month"} onClick={() => setView("month")}>
-              Ամսական պատկեր
-            </button>
-            <button aria-pressed={view === "list"} onClick={() => setView("list")}>
-              Օրվա ցուցակ · {list.length}
-            </button>
             {current && (
               <button className="clearSite" onClick={() => setQuery({ ...query, site: "", phase: "" })}>
-                {current} ✕
+                {current}
+                {mode ? " · " + mode : ""} ✕
               </button>
             )}
             {hasTests && hasReal && (
@@ -555,161 +592,17 @@ export function Today({
               </label>
             )}
           </div>
-          {view === "month" && (
-            <TeamMonth s={sv} site={current} today={today} load={load} busy={busy} inspect={inspect} person={(id) => (id === me.id ? me.name : person(id))} />
-          )}
-      {view === "list" && (
-      <div className="register">
-        <div className="filterBar">
-          <div className="phaseTabs">
-            {["", ...phases].map((p) => (
-              <button
-                key={p}
-                aria-pressed={mode === p}
-                onClick={() => patch({ phase: p })}
-              >
-                {p || "Բոլորը"}
-              </button>
-            ))}
-          </div>
-          <div className="toolsToday">
-            <label>
-              <Search />
-              <input
-                type="search"
-                aria-label="Որոնել"
-                value={search}
-                onChange={(e) => patch({ search: e.target.value })}
-                placeholder="Որոնել…"
-              />
-            </label>
-            {sites.length > 1 && (
-              <select
-                aria-label="Տարածք"
-                value={current}
-                onChange={(e) => {
-                  patch({ site: e.target.value, phase: "" });
-                }}
-              >
-                <option value="">Բոլոր տարածքները</option>
-                {sites.map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
-            )}
-          </div>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              {[
-                "Ստուգում",
-                "Պատասխանատու",
-                "Ժամկետ",
-                "Լրացված կետեր",
-                "Կարգավիճակ",
-                "",
-              ].map((t) => (
-                <th key={t}>{t}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((r) => {
-              const filled = r.answers?.filter((a) => a.value).length || 0;
-              const closing = r.phase.toLowerCase().includes("փակ");
-              const Icon = closing
-                ? Sunset
-                : r.phase.includes("Բաց")
-                  ? Sunrise
-                  : Sun;
-              const who = name(r);
-              const canEdit =
-                ["pending", "draft", "returned"].includes(r.status) &&
-                me.role === "worker" &&
-                r.assignee === me.id &&
-                (!r.author || r.author === me.id);
-              return (
-                <tr key={r.id} onClick={() => inspect(r)}>
-                  <td>
-                    <div className="dayTask">
-                      <span className={closing ? "dusk" : "dawn"}>
-                        <Icon />
-                      </span>
-                      <div>
-                        <strong>{r.site}</strong>
-                        <small>{r.phase}</small>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <div className="member">
-                      <span className={"avatar av" + ((r.assignee || 0) % 4)}>
-                        {who[0]}
-                      </span>
-                      {who}
-                    </div>
-                  </td>
-                  <td className={late(r) ? "past" : ""}>
-                    <Clock3 />
-                    {r.due.slice(11, 16)}
-                    {r.late && (
-                      <small>{sent(r) ? "Ուշ հանձնված" : "Ժամկետանց"}</small>
-                    )}
-                  </td>
-                  <td>
-                    <div className="completion">
-                      <progress max={r.items.length} value={filled} />
-                      {filled}/{r.items.length}
-                    </div>
-                  </td>
-                  <td>
-                    <span className={"chip c-" + r.status + (r.status === "approved" && r.feedback ? " c-remark" : "")}>
-                      {r.status === "approved" && r.feedback ? "Դիտողություն կա" : labels[r.status]}
-                    </span>
-                  </td>
-                  <td>
-                    <button title={who + " · " + r.phase} disabled={busy}>
-                      {canEdit
-                        ? filled
-                          ? "Շարունակել"
-                          : "Լրացնել"
-                        : r.status === "submitted" && me.role !== "worker"
-                          ? "Ստուգել"
-                          : "Դիտել"}
-                      <ArrowRight />
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {!list.length && (
-          <div className="emptyDay">
-            {runs.length
-              ? "Այս ֆիլտրերով գրառումներ չկան։"
-              : me.role === "worker" && !s.lead
-                ? "Ընտրված օրվա համար քեզ ստուգումներ կցված չեն։"
-                : "Այս օրվա համար ստուգումներ չկան։"}
-            {runs.length > 0 && (
-              <button
-                className="ghost"
-                onClick={() =>
-                  setQuery({ site: "", phase: "", search: "", metric: 0 })
-                }
-              >
-                Մաքրել ֆիլտրերը
-              </button>
-            )}
-          </div>
-        )}
-        <div className="footCount">
-          {list.length} / {runs.length} ստուգաթերթ
-
-        </div>
-      </div>
-      )}
+          <MonthBoard s={sv} site={current} today={today} load={load} busy={busy} />
+          <DayList
+            s={s}
+            list={base}
+            me={me}
+            labels={labels}
+            busy={busy}
+            inspect={inspect}
+            person={person}
+            title={date.getUTCDate() + " " + months[date.getUTCMonth()] + " · ստուգումներ"}
+          />
         </div>
         <div className="daySide">
           <article className="dayNumbers">
