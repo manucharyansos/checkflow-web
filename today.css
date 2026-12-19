@@ -1924,3 +1924,20 @@
     transform: translateX(-50%);
   }
 }
+.phaseTop strong,
+.phaseTop small {
+  white-space: nowrap;
+}
+.phaseTop strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.areaCard .testToggle {
+  justify-content: center;
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 6px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+}

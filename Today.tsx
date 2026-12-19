@@ -82,7 +82,9 @@ function phaseState(rows) {
   }
   return { total, filled, tone, text };
 }
+const testPhase = (p) => /\(թեստ\)/.test(p || "");
 function AreaBoard({ s, runs, person, pickSite, inspect, manager }) {
+  const [tests, showTests] = useState(false);
   const sites = Array.from(new Set<string>(runs.map((r) => r.site)));
   if (!sites.length) return null;
   const leadOf = (site) => {
@@ -119,6 +121,8 @@ function AreaBoard({ s, runs, person, pickSite, inspect, manager }) {
           const phases = Array.from(new Set<string>(rows.map((r) => r.phase))).sort(
             (a, b) => Number(isClosing(a)) - Number(isClosing(b)) || a.localeCompare(b),
           );
+          const testCount = phases.filter(testPhase).length;
+          const visiblePhases = phases.filter((p) => tests || !testPhase(p));
           const lead = leadOf(site);
           const people = new Set(rows.map((r) => r.assignee).filter(Boolean)).size;
           return (
@@ -129,7 +133,7 @@ function AreaBoard({ s, runs, person, pickSite, inspect, manager }) {
                   Ղեկավար՝ {lead ? <span className="leadName">{lead}</span> : <em>նշանակված չէ</em>} · {people} աշխատակից
                 </small>
               </button>
-              {phases.map((phase) => {
+              {visiblePhases.map((phase) => {
                 const list = rows.filter((r) => r.phase === phase);
                 const st = phaseState(list);
                 const Icon = isClosing(phase) ? Sunset : Sunrise;
@@ -154,6 +158,11 @@ function AreaBoard({ s, runs, person, pickSite, inspect, manager }) {
                   </button>
                 );
               })}
+              {testCount > 0 && (
+                <button className="testToggle" onClick={() => showTests(!tests)}>
+                  {tests ? "Թաքցնել թեստային ձևերը" : "+ " + testCount + " թեստային ձև"}
+                </button>
+              )}
             </article>
           );
         })}
