@@ -2140,3 +2140,140 @@
   display: block;
   width: 100%;
 }
+
+/* ---- Employees × days month table ---- */
+.daily .teamMonth {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 0 0 14px;
+  scroll-margin-top: 80px;
+}
+.tmHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.tmHead h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.tmNav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tmNav button {
+  background: transparent;
+  color: inherit;
+  padding: 6px;
+}
+.tmScroll {
+  overflow-x: auto;
+}
+.teamMonth table {
+  border-collapse: separate;
+  border-spacing: 2px;
+  width: 100%;
+}
+.teamMonth th,
+.teamMonth td {
+  padding: 0;
+  text-align: center;
+  font-weight: 500;
+}
+.teamMonth th button {
+  flex-direction: column;
+  gap: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 11.5px;
+  padding: 2px 0 4px;
+  width: 100%;
+  line-height: 1.2;
+}
+.teamMonth th small {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+.teamMonth th.now button {
+  color: var(--accent);
+  font-weight: 800;
+}
+.teamMonth th.sel button {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.teamMonth .tmName {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--card);
+  text-align: left;
+  white-space: nowrap;
+  padding: 0 10px 0 0;
+  font-size: 13px;
+  min-width: 140px;
+}
+.tmArea td {
+  text-align: left !important;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--accent);
+  padding: 8px 0 2px !important;
+}
+.tmCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 18px;
+  height: 28px;
+}
+.teamMonth .tmH {
+  flex: 1;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border-radius: 3px;
+  min-height: 0;
+}
+.teamMonth button.tmH:hover {
+  filter: brightness(0.9);
+  outline: 1px solid var(--ink);
+}
+.teamMonth td.sel .tmCell {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+.tmH.d-ok, .tmLegend .d-ok { background: #4cbf78; }
+.tmH.d-blue, .tmLegend .d-blue { background: #7ea6f2; }
+.tmH.d-warn, .tmLegend .d-warn { background: #f2b35a; }
+.tmH.d-bad, .tmLegend .d-bad { background: #e65b60; }
+.tmH.d-plan, .tmLegend .d-plan { background: transparent; box-shadow: inset 0 0 0 1px #b8c4d6; }
+.tmH.d-none { background: var(--bg); }
+.tmLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tmLegend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tmLegend i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.tmLegend .muted {
+  margin-left: auto;
+}

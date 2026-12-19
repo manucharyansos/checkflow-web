@@ -18,7 +18,7 @@ import {
   FileText,
 } from "lucide-react";
 import { exportExcel, exportPdf } from "./report";
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import "./today.css";
 
 export function ViewSwitch({ month, change, busy }) {
@@ -158,7 +158,6 @@ function AreaBoard({ s, runs, person, pickSite, inspect, manager, load, busy, to
                   </button>
                 );
               })}
-              <AreaMonth s={s} site={site} today={today} load={load} busy={busy} />
               {testCount > 0 && (
                 <button className="testToggle" onClick={() => showTests(!tests)}>
                   {tests ? "Թաքցնել թեստային ձևերը" : "+ " + testCount + " թեստային ձև"}
@@ -277,49 +276,122 @@ function DayCalendar({ s, load, busy, today, close }) {
   );
 }
 
-// Month calendar inside each area card: top half = opening, bottom half = closing.
-function AreaMonth({ s, site, today, load, busy }) {
+// Employees × days for the month: each cell is split, top = opening, bottom = closing.
+// Click a half to open that employee's checklist for that day.
+function TeamMonth({ s, site, today, load, busy, inspect, person }) {
   const [y, m] = s.day.split("-").map(Number);
   const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const offset = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
-  const rows = (s.grid || []).filter((r) => r.site === site && !testPhase(r.phase));
   const iso = (d) => y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
-  const tone = (day, close) => dayTone(rows.filter((r) => r.day === day && isClosing(r.phase) === close), today, day) || "none";
+  const days = Array.from({ length: count }, (_, i) => iso(i + 1));
+  const wd = ["Կ", "Ե", "Ե", "Չ", "Հ", "Ու", "Շ"];
+  const byId = new Map<number, any>();
+  [...(s.grid || []), ...(s.runs || [])].forEach((r) => byId.set(r.id, { ...(byId.get(r.id) || {}), ...r }));
+  const rows = [...byId.values()].filter((r) => !testPhase(r.phase) && (!site || r.site === site));
+  const sites = Array.from(new Set<string>(rows.map((r) => r.site)));
+  const who = (r) => r.assignee || r.author;
+  const shift = (n) => load("", null, new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10));
+  const half = (list, day, close) => {
+    const mine = list.filter((r) => r.day === day && isClosing(r.phase) === close);
+    const tone = dayTone(mine, today, day) || "none";
+    const label = (close ? "Փակում" : "Բացում") + " · " + day.split("-").reverse().join(".");
+    return mine.length ? (
+      <button
+        className={"tmH d-" + tone}
+        title={label}
+        disabled={busy}
+        onClick={() => (mine.length === 1 ? inspect(mine[0]) : load("", null, day))}
+      />
+    ) : (
+      <i className="tmH d-none" title={label} />
+    );
+  };
+  if (!rows.length) return null;
   return (
-    <div className="areaMonth">
-      <div className="amHead">
-        <strong>
-          {monthNames[m - 1]} {y}
-        </strong>
-        <small>վերև՝ բացում · ներքև՝ փակում</small>
+    <article className="teamMonth">
+      <div className="tmHead">
+        <h3>Աշխատակիցներն ըստ օրերի</h3>
+        <div className="tmNav">
+          <button disabled={busy} onClick={() => shift(-1)} title="Նախորդ ամիս">
+            <ChevronLeft />
+          </button>
+          <strong>
+            {monthNames[m - 1]} {y}
+          </strong>
+          <button disabled={busy} onClick={() => shift(1)} title="Հաջորդ ամիս">
+            <ChevronRight />
+          </button>
+        </div>
       </div>
-      <div className="amGrid">
-        {["Ե", "Ե", "Չ", "Հ", "Ու", "Շ", "Կ"].map((d, i) => (
-          <small key={i}>{d}</small>
-        ))}
-        {Array.from({ length: offset }, (_, i) => (
-          <span key={"e" + i} />
-        ))}
-        {Array.from({ length: count }, (_, i) => {
-          const day = iso(i + 1);
-          return (
-            <button
-              key={day}
-              disabled={busy}
-              title={day.split("-").reverse().join(".")}
-              className={"amDay" + (day === s.day ? " sel" : "") + (day === today ? " now" : "")}
-              onClick={() => load("", null, day)}
-            >
-              <i className={"h d-" + tone(day, false)} />
-              <i className={"h d-" + tone(day, true)} />
-              <b>{i + 1}</b>
-            </button>
-          );
-        })}
+      <div className="tmScroll">
+        <table>
+          <thead>
+            <tr>
+              <th className="tmName">Աշխատակից</th>
+              {days.map((d) => (
+                <th key={d} className={(d === today ? "now " : "") + (d === s.day ? "sel" : "")}>
+                  <button disabled={busy} onClick={() => load("", null, d)} title="Բացել այս օրը">
+                    <small>{wd[new Date(d + "T00:00:00Z").getUTCDay()]}</small>
+                    {+d.slice(8)}
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sites.map((area) => {
+              const inArea = rows.filter((r) => r.site === area);
+              const people = Array.from(new Set<number>(inArea.map(who).filter(Boolean))).sort((a, b) => person(a).localeCompare(person(b)));
+              return (
+                <Fragment key={area}>
+                  {sites.length > 1 && (
+                    <tr className="tmArea">
+                      <td colSpan={days.length + 1}>{area}</td>
+                    </tr>
+                  )}
+                  {people.map((id) => {
+                    const list = inArea.filter((r) => who(r) === id);
+                    return (
+                      <tr key={area + id}>
+                        <td className="tmName">{person(id)}</td>
+                        {days.map((d) => (
+                          <td key={d} className={(d === today ? "now " : "") + (d === s.day ? "sel" : "")}>
+                            <span className="tmCell">
+                              {half(list, d, false)}
+                              {half(list, d, true)}
+                            </span>
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
-    </div>
+      <div className="tmLegend">
+        <span>
+          <i className="d-ok" /> Հաստատված
+        </span>
+        <span>
+          <i className="d-blue" /> Հանձնված
+        </span>
+        <span>
+          <i className="d-warn" /> Թերի / ուշացած
+        </span>
+        <span>
+          <i className="d-bad" /> «Ոչ» պատասխան
+        </span>
+        <span>
+          <i className="d-plan" /> Առջևում
+        </span>
+        <span className="muted">Վերև՝ բացում · ներքև՝ փակում</span>
+      </div>
+    </article>
   );
 }
+
 export function Today({
   s,
   person,
@@ -484,16 +556,22 @@ export function Today({
         pickSite={(site, phase = "") => {
           setQuery({ ...query, site, phase, metric: 0 });
           requestAnimationFrame(() =>
-            document.querySelector(".register")?.scrollIntoView({ behavior: "smooth" }),
+            document.querySelector(".teamMonth")?.scrollIntoView({ behavior: "smooth" }),
           );
         }}
       />
-      {!current && !showAll && (
-        <button className="ghost showAll" onClick={() => setShowAll(true)}>
-          Ցույց տալ բոլոր {runs.length} ստուգաթերթերը ըստ աշխատակցի
+      <TeamMonth s={s} site={current} today={today} load={load} busy={busy} inspect={inspect} person={(id) => (id === me.id ? me.name : person(id))} />
+      {current && (
+        <button className="ghost showAll" onClick={() => setQuery({ ...query, site: "", phase: "" })}>
+          Ցույց տալ բոլոր տարածքները
         </button>
       )}
-      {(current || showAll) && (
+      {!showAll && (
+        <button className="ghost showAll" onClick={() => setShowAll(true)}>
+          Այս օրվա ցուցակը ({runs.length} ստուգաթերթ)
+        </button>
+      )}
+      {showAll && (
       <div className="register">
         <div className="filterBar">
           <div className="phaseTabs">
