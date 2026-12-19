@@ -307,6 +307,9 @@ function SheetView({ s, site, today, load, busy, inspect, person }) {
   const wd = ["Կիր", "Երկ", "Երք", "Չրք", "Հնգ", "Ուրբ", "Շբթ"];
   const shift = (n) => load("", null, new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10));
   const name = (id) => (id === s.me.id ? s.me.name : person(id));
+  const layoutText = (s.layouts || []).find((l) => l.site === area)?.settings?.text || {};
+  const leadId = (s.leads || []).find((l) => l.site === area)?.user_id || (s.lead && s.me.site === area ? s.me.id : null);
+  const leadName = leadId ? name(leadId) : "";
   if (!all.length) return <article className="sheetView empty">Այս ամսում ստուգումներ չկան։</article>;
   return (
     <article className="sheetView">
@@ -336,26 +339,49 @@ function SheetView({ s, site, today, load, busy, inspect, person }) {
           </button>
         </div>
       </div>
-      <ol className="svItems">
-        {columns.map(([k, q]) => (
-          <li key={k}>{q}</li>
-        ))}
-      </ol>
+      <div className="svTitle">
+        <strong>
+          {layoutText.org || "Metal Works ՍՊԸ"} — {area} · {isClosing(phase) ? "ամենօրյա փակման ստուգաթերթ" : "ամենօրյա բացման ստուգաթերթ"} ({monthNames[m - 1]} {y})
+        </strong>
+        <small>
+          {isClosing(phase)
+            ? layoutText.introB || "Լրացվում է աշխատանքային օրվա վերջում՝ վերջինը հեռացող պատասխանատուի կողմից և ստուգվում Անվտանգության ղեկավարի կողմից։"
+            : layoutText.introA || "Լրացվում է ամեն առավոտ՝ առաջինը ժամանող պատասխանատուի կողմից և ստուգվում Անվտանգության ղեկավարի կողմից։"}
+        </small>
+      </div>
       <div className="svScroll">
         <table>
           <thead>
+            <tr className="svGroups">
+              <th colSpan={3} className="gD">
+                Օր և ժամանակ
+              </th>
+              <th colSpan={columns.length} className="gQ">
+                {isClosing(phase) ? "Երեկոյան ստուգման և անջատման կետեր" : "Առավոտյան ստուգման կետեր"} (Պատասխանատու)
+              </th>
+              <th colSpan={3} className="gR">
+                Պատասխանատուի ամփոփում
+              </th>
+              <th colSpan={2} className="gS">
+                Անվտանգության ծառայության վերահսկողություն
+              </th>
+            </tr>
             <tr>
               <th className="svSticky">Ամսաթիվ</th>
+              <th>Օր</th>
               <th>{isClosing(phase) ? "Փակման ժամ" : "Բացման ժամ"}</th>
               {columns.map(([k, q], i) => (
                 <th key={k} title={q} className="svQ">
-                  {i + 1}
+                  <span>
+                    {i + 1}. {q}
+                  </span>
                 </th>
               ))}
-              <th>Պատասխանատու</th>
-              <th>Ամբողջական</th>
-              <th>Անվտանգության ղեկավար</th>
-              <th className="svNotesH">Նշումներ / խնդիրներ</th>
+              <th>Պատասխանատու (Ա.Ա.)</th>
+              <th>Ամբողջական կատարում</th>
+              <th>Պատասխանատուի ստորագրություն</th>
+              <th>Անվտանգության ղեկավարի կարգավիճակ</th>
+              <th className="svNotesH">Նշումներ / Հայտնաբերված խնդիրներ</th>
             </tr>
           </thead>
           <tbody>
@@ -382,10 +408,10 @@ function SheetView({ s, site, today, load, busy, inspect, person }) {
                 <tr key={d} className={(d === today ? "now " : "") + (d === s.day ? "sel " : "") + (dow === 0 || dow === 6 ? "wk " : "") + (rs.length ? "" : "off")}>
                   <td className="svSticky">
                     <button className="svDate" disabled={busy} onClick={() => load("", null, d)}>
-                      <b>{d.slice(8)}</b>
-                      <small>{wd[dow]}</small>
+                      <b>{d.split("-").reverse().join(".")}</b>
                     </button>
                   </td>
+                  <td className={"svDay" + (dow === 0 || dow === 6 ? " red" : "")}>{wd[dow]}</td>
                   <td className="svTime">{times.length ? String(times[times.length - 1]).slice(11, 16) : ""}</td>
                   {columns.map(([k]) => {
                     const c = cell(k);
@@ -412,6 +438,13 @@ function SheetView({ s, site, today, load, busy, inspect, person }) {
                     {rs.length > 0 && sent && <span className={"pill " + (complete ? "t-ok" : "t-bad")}>{complete ? "Այո" : "Ոչ"}</span>}
                     {rs.length > 0 && !sent && answers.some((a) => a?.value) && <span className="pill t-gray">Լրացվում է</span>}
                   </td>
+                  <td className="svSign">
+                    {rs.filter((r) => ["submitted", "approved"].includes(r.status)).length > 0 && (
+                      <span title="Հանձնված է հաշվով (էլեկտրոնային ստորագրություն)">
+                        ✓ {rs.filter((r) => ["submitted", "approved"].includes(r.status)).length}/{rs.length}
+                      </span>
+                    )}
+                  </td>
                   <td>{review && <span className={"pill t-" + reviewTone[review]}>{review}</span>}</td>
                   <td className="svNotes" title={notes.join("\n")}>
                     {notes.join(" · ")}
@@ -420,7 +453,38 @@ function SheetView({ s, site, today, load, busy, inspect, person }) {
               );
             })}
           </tbody>
+          <tfoot>
+            <tr>
+              <td className="svSticky" colSpan={1}>
+                Ընդհանուր «Այո»
+              </td>
+              <td colSpan={2} />
+              {columns.map(([k]) => (
+                <td key={k}>
+                  {rows.filter((r) => r.items.some((q, j) => (r.keys?.[j] || q) === k && r.answers?.[j]?.value === "yes")).length}
+                </td>
+              ))}
+              <td />
+              <td>
+                {days.filter((d) => {
+                  const rs = rows.filter((r) => r.day === d);
+                  return rs.length && rs.every((r) => ["submitted", "approved"].includes(r.status) && r.items.every((_, i) => ["yes", "na"].includes(r.answers?.[i]?.value)));
+                }).length}
+              </td>
+              <td />
+              <td>{days.filter((d) => reviewWord(rows.filter((r) => r.day === d)) === "Հաստատված է").length}</td>
+              <td />
+            </tr>
+          </tfoot>
         </table>
+      </div>
+      <div className="svSignLines">
+        <span>
+          Պատասխանատու անձ՝ <b>{leadName || "—"}</b>
+        </span>
+        <span>
+          Անվտանգության ծառայության ղեկավար՝ <b>{(s.reviewers || []).map((u) => u.name).join(", ") || "—"}</b>
+        </span>
       </div>
       <div className="tmLegend">
         <span>

@@ -2883,3 +2883,115 @@ button.svA:hover {
 .svTabs button:not(.ph) + button.ph {
   margin-left: 10px;
 }
+
+/* ---- Sheet view: closer to the Excel form ---- */
+.svTitle {
+  background: #1d293c;
+  color: white;
+  border-radius: 10px 10px 0 0;
+  padding: 10px 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.svTitle strong {
+  font-size: 14.5px;
+  letter-spacing: 0.2px;
+}
+.svTitle small {
+  color: #c9d5e8;
+  font-style: italic;
+  font-size: 12px;
+}
+.svTitle + .svScroll {
+  border-radius: 0 0 10px 10px;
+  border-top: 0;
+}
+.sheetView tr.svGroups th {
+  color: white;
+  font-size: 12px;
+  padding: 7px 6px;
+  border-bottom: 0;
+  background: #334155;
+}
+.sheetView tr.svGroups th.gQ {
+  background: #124d80;
+}
+.sheetView tr.svGroups th.gR,
+.sheetView tr.svGroups th.gS {
+  background: #1d293c;
+}
+.sheetView thead tr:nth-child(2) th {
+  top: 30px;
+  white-space: normal;
+  vertical-align: middle;
+  line-height: 1.25;
+  min-width: 70px;
+}
+.sheetView th.svQ {
+  min-width: 96px;
+  max-width: 130px;
+  font-size: 11.5px;
+  color: var(--ink);
+}
+.sheetView th.svQ span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.svDate b {
+  font-weight: 600;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.svDay {
+  color: var(--muted);
+  font-size: 12px;
+}
+.svDay.red {
+  color: #d93036;
+  font-weight: 700;
+}
+.svSign {
+  color: #15803d;
+  font-weight: 600;
+  font-size: 12px;
+}
+.sheetView tfoot td {
+  background: #1d293c;
+  color: white;
+  font-weight: 700;
+  padding: 7px 6px;
+  border: 0;
+}
+.sheetView tfoot td.svSticky {
+  background: #1d293c;
+  text-transform: uppercase;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.svSignLines {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.svSignLines b {
+  color: var(--ink);
+  background: transparent;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1px;
+}
+.sheetView th.svQ {
+  min-width: 118px;
+  max-width: 150px;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+}
