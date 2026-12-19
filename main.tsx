@@ -100,7 +100,7 @@ function routeState(user, page, day, id = null) {
   return { user, page, day, id, management: true };
 }
 function address({ page, id }) {
-  return "/" + routes[page] + (id ? "/inspection/" + id : "");
+  return "/manage/" + routes[page] + (id ? "/inspection/" + id : "");
 }
 function allowed(user, lead, i) {
   // The security chief (reviewer) works with approvals and issues, not with setup pages.
@@ -149,7 +149,11 @@ const emptyQuery = { site: "", phase: "", search: "", metric: 0 };
 // Restore only pages reached through the explicit management entrance.
 // Shared devices must not reopen an old dashboard at the public root.
 // Clean addresses (no "#"). Old "#/..." links and stray paths start at the kiosk.
-if (location.hash.startsWith("#/")) history.replaceState(history.state, "", location.hash.slice(1));
+// Admin pages live under /manage/… so they never collide with source files in the dev server.
+if (location.hash.startsWith("#/")) {
+  const old = location.hash.slice(1);
+  history.replaceState(history.state, "", routes.includes(old.split("/")[1]) ? "/manage" + old : "/");
+}
 if (!sessionStorage.token && location.pathname !== "/") history.replaceState(null, "", "/");
 const initial = history.state;
 if (
