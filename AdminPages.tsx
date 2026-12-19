@@ -127,7 +127,10 @@ export function TemplatesPage({ forms, form, pick, admin, busy, load, Week }) {
             onSubmit={(e) => {
               e.preventDefault();
               const d: any = Object.fromEntries(new FormData(e.currentTarget));
-              load("forms", { ...d, items: String(d.items).split("\n").filter(Boolean) });
+              const items = String(d.items).split("\n").filter(Boolean);
+              const critical = new FormData(e.currentTarget).getAll("critical").map(String).filter((t) => items.includes(t));
+              delete d.critical;
+              load("forms", { ...d, items, critical });
             }}
           >
             <div className="apEditorHead">
@@ -168,6 +171,22 @@ export function TemplatesPage({ forms, form, pick, admin, busy, load, Week }) {
                 <textarea rows={Math.max(8, form.items.length + 2)} name="items" defaultValue={form.items.join("\n")} required />
               </label>
             </fieldset>
+            {form.id && form.items.length > 0 && (
+              <fieldset disabled={!admin} className="apCritical">
+                <legend>Կրիտիկական կետեր</legend>
+                <p className="apNote">
+                  Նշված կետի «Ոչ» պատասխանը կարմիրով կնշվի որպես «աշխատանքը չսկսել», և խնդիրը կհայտնվի ցանկի վերևում։ Նոր ավելացրած կետերը կարող ես նշել պահելուց հետո։
+                </p>
+                {form.items.map((t, i) => (
+                  <label key={i}>
+                    <input type="checkbox" name="critical" value={t} defaultChecked={(form.critical || []).includes(t)} />
+                    <span>
+                      {i + 1}. {t}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
             {admin && form.id && <ItemPhotos form={form} />}
             {admin && <button disabled={busy}>Պահել հաջորդ ստուգումների համար</button>}
           </form>

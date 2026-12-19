@@ -638,10 +638,15 @@ function App() {
               value={ans.filter((a) => a.value).length}
             />
             {run.items.map((q, i) => (
-              <article id={"item-" + i} key={i}>
+              <article
+                id={"item-" + i}
+                key={i}
+                className={(run.critical || []).includes(q) ? "criticalItem" : undefined}
+              >
                 <div className="row">
                   <strong>
                     {i + 1}. {q}
+                    {(run.critical || []).includes(q) && <span className="critTag">Կրիտիկական</span>}
                   </strong>
                   {!editable ? (
                     <span className="tag">
@@ -664,6 +669,11 @@ function App() {
                     </div>
                   )}
                 </div>
+                {ans[i].value === "no" && (run.critical || []).includes(q) && (
+                  <p className="critWarn">
+                    Կրիտիկական կետ է․ մի սկսիր աշխատանքը և անմիջապես տեղեկացրու անվտանգության ղեկավարին։
+                  </p>
+                )}
                 {["no", "na"].includes(ans[i].value) && (
                   <textarea
                     required
@@ -742,6 +752,7 @@ function App() {
                 busy={busy}
                 labels={labels}
                 person={person}
+                users={users}
                 save={(id, data) => load("issues/" + id, data)}
               />
             )}

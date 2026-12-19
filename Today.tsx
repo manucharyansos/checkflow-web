@@ -91,7 +91,9 @@ function AreaBoard({ s, runs, person, pickSite, inspect, manager }) {
   };
   // One line per area + phase + reason, with everyone involved.
   const reasons = [
-    { tone: "bad", test: (r) => r.status !== "approved" && (r.answers || []).some((a) => a?.value === "no"),
+    { tone: "bad", test: (r) => r.status !== "approved" && (r.answers || []).some((a, i) => a?.value === "no" && (r.critical || []).includes(r.items[i])),
+      text: (rs) => "Կրիտիկական «Ոչ» · աշխատանքը չսկսել" },
+    { tone: "bad", test: (r) => r.status !== "approved" && (r.answers || []).some((a, i) => a?.value === "no" && !(r.critical || []).includes(r.items[i])),
       text: (rs) => rs.reduce((n, r) => n + (r.answers || []).filter((a) => a?.value === "no").length, 0) + " «Ոչ» պատասխան" },
     { tone: "warn", test: late, text: () => "Ժամկետանց է" },
     ...(manager ? [{ tone: "blue", test: (r) => r.status === "submitted", text: (rs) => "Սպասում է հաստատման · " + rs.length + " ստուգաթերթ" }] : []),
@@ -515,14 +517,16 @@ export function Today({
 // Same save action and fields as before (owner, status, resolution);
 // adds filters and the area / phase / day / reporter of each issue.
 const issueTone = { open: "bad", working: "warn", closed: "ok" };
-export function Issues({ issues, mgr, busy, labels, person, save }) {
+const positions = ["Անվտանգության պետ", "Գլխավոր ինժեներ", "Էլեկտրիկ", "Արտադրամասի պետ", "Գրասենյակի մենեջեր", "Արտաքին կապալառու"];
+export function Issues({ issues, mgr, busy, labels, person, save, users = [] }) {
   const [status, setStatus] = useState("open");
   const [site, setSite] = useState("");
   const sites = Array.from(new Set<string>(issues.map((i) => i.site).filter(Boolean)));
   const count = (k) => issues.filter((i) => (!site || i.site === site) && i.status === k).length;
-  const list = issues.filter(
-    (i) => (!status || i.status === status) && (!site || i.site === site),
-  );
+  const list = issues
+    .filter((i) => (!status || i.status === status) && (!site || i.site === site))
+    .sort((a, b) => Number(!!b.critical && b.status !== "closed") - Number(!!a.critical && a.status !== "closed"));
+  const names = Array.from(new Set<string>([...users.map((u) => u.name), ...positions]));
   return (
     <div className="issuesPage">
       <p className="sub">«Ոչ» պատասխաններն ու նշումները այստեղ են գալիս՝ լուծման համար։</p>
@@ -542,17 +546,26 @@ export function Issues({ issues, mgr, busy, labels, person, save }) {
           </select>
         )}
       </div>
+      <datalist id="issueOwners">
+        {names.map((n) => (
+          <option key={n} value={n} />
+        ))}
+      </datalist>
       {!list.length && (
         <article className="empty">
           {issues.length ? "Այս ֆիլտրով խնդիր չկա։" : "Գրանցված խնդիր չկա։"}
         </article>
       )}
       {list.map((i) => (
-        <article className={"issueCard t-" + issueTone[i.status]} key={i.id + "-" + i.updated_at}>
+        <article
+          className={"issueCard t-" + issueTone[i.status] + (i.critical && i.status !== "closed" ? " critical" : "")}
+          key={i.id + "-" + i.updated_at}
+        >
           <div className="issueBody">
             <h3>
               {i.question}
               <span className={"pill t-" + issueTone[i.status]}>{labels[i.status]}</span>
+              {i.critical && <span className="pill t-bad crit">Կրիտիկական · աշխատանքը չսկսել</span>}
             </h3>
             <small className="issueMeta">
               #{i.id}
@@ -571,7 +584,14 @@ export function Issues({ issues, mgr, busy, labels, person, save }) {
                 save(i.id, Object.fromEntries(new FormData(e.currentTarget)));
               }}
             >
-              <input name="owner" required defaultValue={i.owner} placeholder="Ով է լուծում" />
+              <input
+                name="owner"
+                required
+                list="issueOwners"
+                defaultValue={i.owner}
+                placeholder="Ով է լուծում (անուն, ազգանուն)"
+                maxLength={100}
+              />
               <select name="status" defaultValue={i.status}>
                 {["open", "working", "closed"].map((k) => (
                   <option value={k} key={k}>
