@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import { Settings2, Maximize2, Minimize2 } from "lucide-react";
 import "./workbook.css";
 const defaults = {
-  org: "METAL WORKS",
+  org: "Metal Works ՍՊԸ",
   owner: "Պատասխանատու",
   supervisor: "Անվտանգության ծառայության ղեկավար",
   contact: "Անվտանգության ղեկավար",
@@ -73,6 +73,14 @@ const colorNames = [
   "Տեքստ",
 ];
 const answer = { yes: "Այո", no: "Ոչ", na: "Չի կիրառվում" };
+const stateNames = {
+  ok: "Հաստատված",
+  sent: "Հանձնված",
+  late: "Թերի / ուշացած",
+  bad: "«Ոչ» պատասխան",
+  plan: "Առջևում",
+  none: "Ստուգում չկա",
+};
 const weekdays = ["Կիր", "Երկ", "Երք", "Չոր", "Հնգ", "Ուրբ", "Շբթ"];
 const closing = (f) => /փակ/i.test(f.phase.toLowerCase());
 const submitted = (r) => ["approved", "submitted"].includes(r.status);
@@ -97,7 +105,15 @@ function summarize(grid, issues, days) {
     rate: groups.length ? done / groups.length : 0,
   };
 }
-function Summary({ rows, issues, days, text, visible, chart, month, site }) {
+// Day colour for the month strip: same meaning as the Today calendar.
+function dayState(list, today, day) {
+  if (!list.length) return "none";
+  if (list.some((r) => r.status !== "approved" && (r.answers || []).some((a) => a?.value === "no"))) return "bad";
+  if (list.every((r) => r.status === "approved")) return "ok";
+  if (list.every(submitted)) return "sent";
+  return day < today ? "late" : "plan";
+}
+function Summary({ rows, issues, days, text, visible, chart, month, site, people, today }) {
   const pair = [false, true].map((b) =>
     summarize(
       rows.filter((r) => closing(r) === b),
@@ -112,7 +128,25 @@ function Summary({ rows, issues, days, text, visible, chart, month, site }) {
         ? (pair[0].done + pair[1].done) / (pair[0].plan + pair[1].plan || 1)
         : pair[0][key] + pair[1][key];
   const show = (k, v) => (k === "rate" ? (100 * v).toFixed(1) + "%" : v);
-  const bars = visible.filter((k) => k !== "rate");
+  // "Total days" is the same for both phases and dwarfs the other bars.
+  const bars = visible.filter((k) => k !== "rate" && k !== "days");
+  const ids = new Set(rows.map((r) => r.id));
+  const siteIssues = issues.filter((i) => ids.has(i.run_id));
+  const openIssues = siteIssues.filter((i) => i.status !== "closed").length;
+  const phases = [false, true].map((b) => ({
+    name: b ? "Փակում" : "Բացում",
+    list: rows.filter((r) => closing(r) === b),
+  }));
+  const team = people.team.map((u) => {
+    const mine = rows.filter((r) => (r.assignee || r.author) === u.id);
+    return {
+      u,
+      planned: mine.length,
+      sent: mine.filter(submitted).length,
+      late: mine.filter((r) => (r.submitted ? r.submitted > r.due : r.day < today)).length,
+      no: mine.reduce((n, r) => n + (r.answers || []).filter((a) => a?.value === "no").length, 0),
+    };
+  }).filter((t) => t.planned);
   const max = Math.max(1, ...bars.flatMap((k) => pair.map((p) => p[k])));
   return (
     <div className="summaryPage">
@@ -122,11 +156,13 @@ function Summary({ rows, issues, days, text, visible, chart, month, site }) {
       <div className="facts">
         {[
           ["Կազմակերպություն", text.org],
-          ["Պատասխանատու", text.owner],
+          ["Պատասխանատու", people.lead ? people.lead + " · " + text.owner : text.owner],
           ["Տարածք", site],
-          ["Վերահսկող", text.supervisor],
+          ["Վերահսկող", people.reviewers || text.supervisor],
           ["Հաշվետու ամիս", month],
-          ["Արտակարգ կապ", text.contact],
+          ["Արտակարգ կապ", people.contact || text.contact],
+          ["Թիմ", people.team.length + " աշխատակից"],
+          ["Բաց խնդիրներ", String(openIssues)],
         ].map(([k, v]) => (
           <div key={k}>
             <strong>{k}</strong>
@@ -134,6 +170,95 @@ function Summary({ rows, issues, days, text, visible, chart, month, site }) {
           </div>
         ))}
       </div>
+      <div className="sumTiles">
+        {phases.map((ph, i) => {
+          const pct = Math.round(100 * pair[i].rate);
+          return (
+            <div key={ph.name} className="sumTile">
+              <span className="ring" style={{ background: "conic-gradient(var(--wb-band) " + pct + "%, var(--wb-line) 0)" }}>
+                <b>{pct}%</b>
+              </span>
+              <span>
+                <strong>{ph.name}</strong>
+                <small>
+                  {pair[i].done} / {pair[i].plan} օր ամբողջությամբ կատարված
+                </small>
+              </span>
+            </div>
+          );
+        })}
+        <div className="sumTile">
+          <span className="num ok">{total("approved")}</span>
+          <span>
+            <strong>Հաստատված</strong>
+            <small>վերահսկողի կողմից</small>
+          </span>
+        </div>
+        <div className="sumTile">
+          <span className={"num " + (openIssues ? "bad" : "ok")}>{openIssues}</span>
+          <span>
+            <strong>Բաց խնդիր</strong>
+            <small>{siteIssues.length} այս ամսում</small>
+          </span>
+        </div>
+      </div>
+      <div className="monthStrip">
+        <h4>Ամսվա օրերը</h4>
+        <div className="stripGrid" style={{ gridTemplateColumns: "90px repeat(" + days.length + ", minmax(18px, 1fr))" }}>
+          <span />
+          {days.map((d) => (
+            <small key={d} className={d === today ? "now" : ""}>
+              {+d.slice(8)}
+            </small>
+          ))}
+          {phases.map((ph) => (
+            <Fragment key={ph.name}>
+              <strong>{ph.name}</strong>
+              {days.map((d) => {
+                const st = dayState(ph.list.filter((r) => r.day === d), today, d);
+                return <i key={d} className={"st-" + st} title={dateLabel(d) + " · " + stateNames[st]} />;
+              })}
+            </Fragment>
+          ))}
+        </div>
+        <div className="stripLegend">
+          {["ok", "sent", "late", "bad", "plan", "none"].map((k) => (
+            <span key={k}>
+              <i className={"st-" + k} /> {stateNames[k]}
+            </span>
+          ))}
+        </div>
+      </div>
+      {team.length > 0 && (
+        <div className="teamTable">
+          <h4>Աշխատակիցներն այս ամիս</h4>
+          <table>
+            <thead>
+              <tr>
+                {["Աշխատակից", "Ստուգաթերթեր", "Հանձնված", "Ուշացած", "«Ոչ» պատասխաններ"].map((v) => (
+                  <th key={v}>{v}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {team.map((t) => (
+                <tr key={t.u.id}>
+                  <td>
+                    {t.u.name}
+                    {t.u.id === people.leadId ? " · ղեկավար" : ""}
+                  </td>
+                  <td>{t.planned}</td>
+                  <td>
+                    {t.sent} ({Math.round((100 * t.sent) / t.planned)}%)
+                  </td>
+                  <td className={t.late ? "warnCell" : ""}>{t.late}</td>
+                  <td className={t.no ? "badCell" : ""}>{t.no}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <div className="reports">
         <div>
           <h4>{text.stats}</h4>
@@ -474,6 +599,16 @@ export function Workbook({
   const rows = s.grid.filter((r) => r.site === site);
   const data = rows.filter((r) => r.form_id === f?.form_id);
   const settings = s.layouts?.find((l) => l.site === site);
+  // Real people behind the summary header: area lead, reviewers, team.
+  const leadId = (s.leads || []).find((l) => l.site === site)?.user_id;
+  const reviewers = (s.users || []).filter((u) => u.role === "reviewer");
+  const people = {
+    leadId,
+    lead: leadId ? person(leadId) : "",
+    reviewers: reviewers.map((u) => u.name).join(", "),
+    contact: reviewers.map((u) => u.name + " · " + u.email).join(", "),
+    team: (s.users || []).filter((u) => u.role === "worker" && u.site === site),
+  };
   const cfg = draft ?? settings?.settings ?? {};
   const text = {
     ...defaults,
@@ -780,6 +915,8 @@ export function Workbook({
           chart={cfg.chart !== false}
           month={month}
           site={text.location || site}
+          today={s.today}
+          people={people}
         />
       ) : (
         <>

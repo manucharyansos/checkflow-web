@@ -379,3 +379,129 @@ main:has(.expanded) [role="alert"] {
     padding: 0 8px;
   }
 }
+
+/* ---- Dynamic summary (2026-12) ---- */
+.facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sumTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 0 18px 18px;
+}
+.sumTile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--wb-line);
+  padding: 12px 14px;
+}
+.sumTile > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.sumTile small {
+  color: #64748b;
+}
+.sumTile .ring {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.sumTile .ring b {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--wb-paper);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--wb-ink);
+  padding: 0;
+}
+.sumTile .num {
+  font-size: 30px;
+  font-weight: 700;
+  min-width: 54px;
+  text-align: center;
+}
+.sumTile .num.ok { color: #15803d; }
+.sumTile .num.bad { color: #c62828; }
+.monthStrip,
+.teamTable {
+  margin: 0 18px 18px;
+  overflow-x: auto;
+}
+.monthStrip h4,
+.teamTable h4 {
+  background: var(--wb-header);
+  color: white;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+  padding: 10px;
+}
+.stripGrid {
+  display: grid;
+  gap: 3px;
+  align-items: center;
+  min-width: 700px;
+}
+.stripGrid small {
+  text-align: center;
+  font-size: 10px;
+  color: #64748b;
+}
+.stripGrid small.now {
+  color: var(--wb-ink);
+  font-weight: 700;
+}
+.stripGrid strong {
+  font-size: 12px;
+}
+.stripGrid i,
+.stripLegend i {
+  display: block;
+  height: 22px;
+  border-radius: 4px;
+}
+.st-ok { background: #22a05a; }
+.st-sent { background: #6f9cf0; }
+.st-late { background: #f0a43a; }
+.st-bad { background: #e0484d; }
+.st-plan { background: transparent; box-shadow: inset 0 0 0 1px var(--wb-line); }
+.st-none { background: var(--wb-weekend); }
+.stripLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.stripLegend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stripLegend i {
+  width: 14px;
+  height: 14px;
+}
+.teamTable table {
+  width: 100%;
+  min-width: 520px;
+}
+.teamTable td:first-child {
+  text-align: left;
+}
+.teamTable .warnCell {
+  color: #b45309;
+  font-weight: 700;
+}
+.teamTable .badCell {
+  color: #c62828;
+  font-weight: 700;
+}
