@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import { Today, ViewSwitch, Issues } from "./Today";
-import { ChartColumn, Link2, UserCircle, Table2 } from "lucide-react";
+import { ChartColumn, Link2, UserCircle, Table2, Menu, X } from "lucide-react";
 const stamp = (v: string) =>
   v?.replace(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}).*$/, "$3.$2.$1 $4");
 const actions = {
@@ -176,7 +176,8 @@ function App() {
     [err, msg] = useState(""),
     [busy, wait] = useState(false),
     [form, pick] = useState<any>(),
-    [dark, theme] = useState(false);
+    [dark, theme] = useState(false),
+    [nav, showNav] = useState(false);
   async function api(path, data?, signal?: AbortSignal) {
     const res = await fetch("/api/" + path, {
       signal,
@@ -517,7 +518,16 @@ function App() {
   }
   return (
     <div className={dark ? "layout dark" : "layout"}>
-      <aside>
+      {nav && <div className="navShade" onClick={() => showNav(false)} />}
+      <aside
+        className={nav ? "open" : ""}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("button")) showNav(false);
+        }}
+      >
+        <button className="navClose" title="Փակել մենյուն">
+          <X />
+        </button>
         <h2>
           <b>✓</b> CheckFlow
         </h2>
@@ -573,6 +583,9 @@ function App() {
           <p role="alert">Կապը ընդհատվել է։ Տվյալները կարող են հին լինել։</p>
         )}
         <header>
+          <button className="navToggle" title="Մենյու" onClick={() => showNav(true)}>
+            <Menu />
+          </button>
           <div className="crumb">
             {[0, 7].includes(page) && !run ? (
               <ViewSwitch month={page === 7} change={navigate} busy={busy} />

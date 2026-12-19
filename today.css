@@ -1177,3 +1177,85 @@
 .exportList button:hover {
   background: var(--soft);
 }
+
+/* ---- Small screens: hamburger + slide-in menu (replaces the scrolling top strip) ---- */
+.layout .navToggle,
+.layout aside .navClose,
+.navShade {
+  display: none;
+}
+@media (max-width: 1080px) {
+  .layout aside {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 270px;
+    height: 100vh;
+    display: block;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 18px 14px;
+    z-index: 30;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+    box-shadow: 0 0 40px #00000040;
+  }
+  .layout aside.open {
+    transform: none;
+  }
+  .layout aside h2 {
+    display: flex;
+    margin: 0 0 14px;
+  }
+  .layout aside .navGroup {
+    display: block;
+  }
+  .layout aside button,
+  .layout aside button:last-child {
+    width: 100%;
+    padding: 11px 14px;
+    margin: 2px 0;
+    white-space: normal;
+    font-size: 14px;
+  }
+  .layout aside button:last-child {
+    margin-top: 18px;
+    border-top: 1px solid #ffffff20;
+    border-radius: 0;
+  }
+  .layout aside button.active {
+    order: 0;
+  }
+  .layout aside .navClose {
+    display: flex;
+    position: absolute;
+    top: 16px;
+    right: 10px;
+    width: auto;
+    margin: 0;
+    padding: 8px;
+    border: 0;
+  }
+  .navShade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #0b142880;
+    z-index: 29;
+  }
+  .layout main header .navToggle {
+    display: flex;
+    margin-right: auto;
+    width: auto;
+    padding: 8px;
+  }
+}
+@media (max-width: 1080px) {
+  .layout main header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bg);
+  }
+}
