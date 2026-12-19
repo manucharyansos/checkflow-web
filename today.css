@@ -1941,3 +1941,109 @@
   border: 1px dashed var(--line);
   border-radius: 9px;
 }
+
+/* ---- Approvals queue ---- */
+.apReview {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 10px;
+}
+.apReview.warn {
+  border-left: 4px solid #c26a06;
+}
+.apReview.crit {
+  border-left: 6px solid #d93036;
+  box-shadow: 0 0 0 1px #f2b8b8;
+}
+.apReviewHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.apReviewHead .pill {
+  margin-left: 0;
+}
+.apReviewHead > button {
+  width: auto;
+}
+.apProblems {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.apProblems li {
+  display: flex;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  margin-top: 4px;
+  font-size: 13.5px;
+}
+.apProblems li.no {
+  background: #fdeaea;
+}
+.apProblems li.na {
+  background: #fff1dc;
+}
+.dark .apProblems li.no,
+.dark .apProblems li.na {
+  background: #ffffff10;
+}
+.apProblems li > b {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  min-width: 92px;
+  font-weight: 700;
+}
+.apProblems li.no > b {
+  color: #c62828;
+}
+.apProblems li.na > b {
+  color: #b45309;
+}
+.apProblems em {
+  display: block;
+  font-style: normal;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.apActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.apActions button {
+  width: auto;
+}
+.okBtn {
+  background: #16a34a !important;
+}
+.warnBtn {
+  background: #d97706 !important;
+}
+.danger {
+  background: #d93036 !important;
+}
+.apRemark textarea {
+  width: 100%;
+  margin-top: 10px;
+}
+.apBulkApprove {
+  margin-left: auto;
+  background: #16a34a !important;
+}
+.chip.c-remark {
+  background: #fff1dc !important;
+  color: #b45309 !important;
+}
+.reviewNote {
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--toneBg);
+  color: var(--tone);
+}

@@ -1,7 +1,7 @@
 import { ItemPhotos } from "./Kiosk";
 import { Kiosk, CardSettings } from "./Kiosk";
 import { Workbook } from "./Workbook";
-import { TemplatesPage, AssignPage, StaffPage, HistoryPage, ProfilePage } from "./AdminPages";
+import { TemplatesPage, AssignPage, StaffPage, HistoryPage, ProfilePage, ApprovalsPage } from "./AdminPages";
 import { useState, useEffect, useRef, Fragment } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import { Today, ViewSwitch, Issues } from "./Today";
-import { ChartColumn, Link2, UserCircle, Table2, Menu, X } from "lucide-react";
+import { ChartColumn, Link2, UserCircle, Table2, Menu, X, ShieldCheck } from "lucide-react";
 const stamp = (v: string) =>
   v?.replace(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}).*$/, "$3.$2.$1 $4");
 const actions = {
@@ -94,6 +94,7 @@ const routes = [
   "assignments",
   "month",
   "profile",
+  "approvals",
 ];
 function routeState(user, page, day, id = null) {
   return { user, page, day, id, management: true };
@@ -121,10 +122,11 @@ const menu = [
   "Կցումներ",
   "Աղյուսակ",
   "Իմ էջը",
+  "Հաստատումներ",
 ];
 // Sidebar groups: daily work, setup, other. Same pages and permissions as before.
 const menuGroups: [string, number[]][] = [
-  ["Ամենօրյա", [0, 1, 5]],
+  ["Ամենօրյա", [0, 9, 1, 5]],
   ["Կարգավորումներ", [2, 6, 3]],
   ["Այլ", [4, 8]],
 ];
@@ -138,6 +140,7 @@ const icons = [
   Link2,
   Table2,
   UserCircle,
+  ShieldCheck,
 ];
 const values = (e) => Object.fromEntries(new FormData(e.currentTarget));
 const emptyQuery = { site: "", phase: "", search: "", metric: 0 };
@@ -448,6 +451,9 @@ function App() {
     mgr = me.role !== "worker";
   const sites = Array.from(new Set<string>(forms.map((f) => f.site)));
   const openIssues = issues.filter((i) => i.status !== "closed").length;
+  const waiting = new Set(
+    [...(s.grid || []), ...runs].filter((r) => r.status === "submitted" && r.author !== me.id).map((r) => r.id),
+  ).size;
   const person = (id) =>
     id === me.id ? me.name : users.find((u) => u.id === id)?.name || "#" + id;
   const navigate = (target) => {
@@ -553,7 +559,7 @@ function App() {
               {visible.map((i) => {
                 const Icon = icons[i];
                 const on = !run && (page === i || (page === 7 && i === 5));
-                const open = i === 1 && openIssues;
+                const open = i === 1 ? openIssues : i === 9 ? waiting : 0;
                 return (
                   <button
                     key={i}
@@ -635,7 +641,12 @@ function App() {
                   : "Նախ անհրաժեշտ է նշանակել պատասխանատու։"}
               </p>
             )}
-            {run.feedback && <p>{run.feedback}</p>}
+            {run.feedback && (
+              <p className={"reviewNote " + (run.status === "approved" ? "t-warn" : "t-bad")}>
+                <strong>{run.status === "approved" ? "Դիտողություն՝ " : "Վերադարձի պատճառ՝ "}</strong>
+                {run.feedback}
+              </p>
+            )}
             <progress
               max={ans.length}
               value={ans.filter((a) => a.value).length}
@@ -726,8 +737,18 @@ function App() {
                 >
                   Վերադարձնել
                 </button>
-                <button disabled={busy} onClick={() => send("approve")}>
-                  Հաստատել
+                <button
+                  disabled={busy}
+                  className="warnBtn"
+                  onClick={() => {
+                    let t = prompt("Դիտողություն (կհաստատվի մեկնաբանությամբ)");
+                    if (t) send("approve", t);
+                  }}
+                >
+                  Դիտողություն կա
+                </button>
+                <button disabled={busy} className="okBtn" onClick={() => send("approve")}>
+                  Հաստատված է
                 </button>
               </footer>
             )}
@@ -783,6 +804,7 @@ function App() {
                 }}
               />
             )}
+            {page === 9 && mgr && <ApprovalsPage s={s} person={person} load={load} busy={busy} inspect={inspect} />}
             {page === 8 && <ProfilePage me={me} lead={s.lead} sites={sites} busy={busy} load={load} />}
             {page === 3 && (
               <StaffPage me={me} users={users} sites={sites} leads={s.leads} forms={forms} admin={admin} busy={busy} load={load} />

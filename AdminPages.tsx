@@ -499,3 +499,159 @@ export function ProfilePage({ me, lead, sites, busy, load }) {
     </div>
   );
 }
+
+// ---------- Approvals (page 9): the security chief's queue ----------
+// Statuses follow the paper form: «Ստուգման ենթակա» (waiting), «Հաստատված է»,
+// «Դիտողություն կա» (approved with a remark), or sent back.
+// Uses the existing run actions: approve (+ optional feedback) and return.
+const answerWord = { yes: "Այո", no: "Ոչ", na: "Չի կիրառվում" };
+export function ApprovalsPage({ s, person, load, busy, inspect }) {
+  const [site, setSite] = useState("");
+  const [remark, setRemark] = useState<{ id: number; mode: string } | null>(null);
+  const [text, setText] = useState("");
+  const byId = new Map<number, any>();
+  [...(s.grid || []), ...(s.runs || [])].forEach((r) => byId.set(r.id, { ...(byId.get(r.id) || {}), ...r }));
+  const all = [...byId.values()].filter((r) => r.status === "submitted" && r.author !== s.me.id);
+  const sites = Array.from(new Set<string>(all.map((r) => r.site)));
+  const queue = all
+    .filter((r) => !site || r.site === site)
+    .sort((a, b) => String(a.day).localeCompare(String(b.day)) || String(a.submitted).localeCompare(String(b.submitted)));
+  const problems = (r) => (r.items || []).map((q, i) => ({ q, i, a: r.answers?.[i] || {} })).filter((x) => x.a.value && x.a.value !== "yes");
+  const clean = queue.filter((r) => !problems(r).length);
+  const critical = (r) => problems(r).some((x) => x.a.value === "no" && (r.critical || []).includes(x.q));
+  const act = (r, action, feedback = "") =>
+    load("runs/" + r.id, { action, feedback, answers: r.answers, version: r.version });
+  async function approveClean() {
+    for (const r of clean) {
+      const ok = await act(r, "approve");
+      if (!ok) break;
+    }
+  }
+  const today = new Map<string, any[]>();
+  queue.forEach((r) => today.set(r.day, [...(today.get(r.day) || []), r]));
+  return (
+    <>
+      <p className="apNote">
+        Այստեղ են հաստատման սպասող («Ստուգման ենթակա») ստուգաթերթերը։ Ընտրիր՝ «Հաստատված է», «Դիտողություն կա» (հաստատում մեկնաբանությամբ) կամ
+        «Վերադարձնել»՝ ուղղելու համար։
+      </p>
+      <div className="apToolbar">
+        <div className="issueFilters" style={{ margin: 0 }}>
+          {["", ...sites].map((k) => (
+            <button key={k} aria-pressed={site === k} onClick={() => setSite(k)}>
+              {k || "Բոլոր տարածքները"}
+              <small>{k ? all.filter((r) => r.site === k).length : all.length}</small>
+            </button>
+          ))}
+        </div>
+        {clean.length > 1 && (
+          <button disabled={busy} onClick={approveClean} className="apBulkApprove">
+            <ShieldCheck /> Հաստատել առանց խնդիրների բոլորը · {clean.length}
+          </button>
+        )}
+      </div>
+      {!queue.length && (
+        <article className="empty">
+          <ShieldCheck /> Հաստատման սպասող ստուգաթերթ չկա։
+        </article>
+      )}
+      {[...today.entries()].map(([day, list]) => (
+        <Section key={day} icon={<ClipboardCheck />} title={String(day).split("-").reverse().join(".")} actions={<span className="tag">{list.length}</span>}>
+          {list.map((r) => {
+            const bad = problems(r);
+            const who = r.author || r.assignee;
+            return (
+              <div key={r.id} className={"apReview" + (critical(r) ? " crit" : bad.some((x) => x.a.value === "no") ? " warn" : "")}>
+                <div className="apReviewHead">
+                  <span className={"apIcon " + (isClosing(r.phase) ? "dusk" : "dawn")}>
+                    <PhaseIcon phase={r.phase} />
+                  </span>
+                  <span className="apMain">
+                    <strong>
+                      {r.site} · {r.phase}
+                    </strong>
+                    <small>
+                      {who ? person(who) : "Չկցված"} · հանձնել է {String(r.submitted || "").slice(11, 16)}
+                      {r.submitted && r.submitted > r.due ? " · ուշացումով" : ""}
+                    </small>
+                  </span>
+                  <span className={"pill " + (bad.length ? (critical(r) ? "t-bad" : "t-warn") : "t-ok")}>
+                    {bad.length ? bad.length + " նշում" : "Բոլորը «Այո»"} · {r.items.length} կետ
+                  </span>
+                  <button className="ghost" onClick={() => inspect(r)}>
+                    Բացել
+                  </button>
+                </div>
+                {bad.length > 0 && (
+                  <ul className="apProblems">
+                    {bad.map(({ q, i, a }) => (
+                      <li key={i} className={a.value === "no" ? "no" : "na"}>
+                        <b>{answerWord[a.value]}</b>
+                        <span>
+                          {i + 1}. {q}
+                          {(r.critical || []).includes(q) && <span className="critTag">Կրիտիկական</span>}
+                          {a.note && <em>«{a.note}»</em>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {remark?.id === r.id ? (
+                  <div className="apRemark">
+                    <textarea
+                      autoFocus
+                      rows={2}
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                      placeholder={remark.mode === "return" ? "Ինչն է պետք ուղղել" : "Դիտողություն (կհաստատվի մեկնաբանությամբ)"}
+                    />
+                    <div className="apActions">
+                      <button className="ghost" onClick={() => setRemark(null)}>
+                        Չեղարկել
+                      </button>
+                      <button
+                        disabled={busy || !text.trim()}
+                        className={remark.mode === "return" ? "danger" : "warnBtn"}
+                        onClick={async () => {
+                          if (await act(r, remark.mode === "return" ? "return" : "approve", text.trim())) setRemark(null);
+                        }}
+                      >
+                        {remark.mode === "return" ? "Վերադարձնել" : "Հաստատել դիտողությամբ"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="apActions">
+                    <button
+                      className="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        setText("");
+                        setRemark({ id: r.id, mode: "return" });
+                      }}
+                    >
+                      Վերադարձնել
+                    </button>
+                    <button
+                      className="warnBtn"
+                      disabled={busy}
+                      onClick={() => {
+                        setText("");
+                        setRemark({ id: r.id, mode: "remark" });
+                      }}
+                    >
+                      Դիտողություն կա
+                    </button>
+                    <button className="okBtn" disabled={busy} onClick={() => act(r, "approve")}>
+                      Հաստատված է
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </Section>
+      ))}
+    </>
+  );
+}

@@ -541,8 +541,8 @@ export function Today({
                     </div>
                   </td>
                   <td>
-                    <span className={"chip c-" + r.status}>
-                      {labels[r.status]}
+                    <span className={"chip c-" + r.status + (r.status === "approved" && r.feedback ? " c-remark" : "")}>
+                      {r.status === "approved" && r.feedback ? "Դիտողություն կա" : labels[r.status]}
                     </span>
                   </td>
                   <td>
