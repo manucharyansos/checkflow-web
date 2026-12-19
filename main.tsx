@@ -99,7 +99,7 @@ function routeState(user, page, day, id = null) {
   return { user, page, day, id, management: true };
 }
 function address({ page, id }) {
-  return "#/" + routes[page] + (id ? "/inspection/" + id : "");
+  return "/" + routes[page] + (id ? "/inspection/" + id : "");
 }
 function allowed(user, lead, i) {
   return (
@@ -143,14 +143,17 @@ const values = (e) => Object.fromEntries(new FormData(e.currentTarget));
 const emptyQuery = { site: "", phase: "", search: "", metric: 0 };
 // Restore only pages reached through the explicit management entrance.
 // Shared devices must not reopen an old dashboard at the public root.
+// Clean addresses (no "#"). Old "#/..." links and stray paths start at the kiosk.
+if (location.hash.startsWith("#/")) history.replaceState(history.state, "", location.hash.slice(1));
+if (!sessionStorage.token && location.pathname !== "/") history.replaceState(null, "", "/");
 const initial = history.state;
 if (
   sessionStorage.token &&
-  (!initial?.management || location.hash !== address(initial))
+  (!initial?.management || location.pathname !== address(initial))
 ) {
   const previous = sessionStorage.token;
   sessionStorage.removeItem("token");
-  history.replaceState(null, "", location.pathname);
+  history.replaceState(null, "", "/");
   fetch("/api/logout", {
     method: "POST",
     headers: {
@@ -162,7 +165,7 @@ if (
 function App() {
   const [manage, manageMode] = useState(false);
   useEffect(() => {
-    const sync = () => manageMode(location.hash === "#/manage");
+    const sync = () => manageMode(location.pathname === "/manage");
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
@@ -195,7 +198,7 @@ function App() {
       edit([]);
       sessionStorage.removeItem("token");
       if (path !== "login") manageMode(false);
-      if (path !== "login") history.replaceState(null, "", location.pathname);
+      if (path !== "login") history.replaceState(null, "", "/");
       set(undefined);
       open(null);
       go(0);
@@ -238,7 +241,7 @@ function App() {
         if (path === "logout") {
           sessionStorage.removeItem("token");
           manageMode(false);
-          history.replaceState(null, "", location.pathname);
+          history.replaceState(null, "", "/");
           set(undefined);
           go(0);
           setQuery(emptyQuery);
@@ -287,7 +290,7 @@ function App() {
               const list = routeState(snapshot.me.id, entry.page, snapshot.day);
               history.replaceState(list, "", address(list));
             }
-          } else history.replaceState(null, "", location.pathname);
+          } else history.replaceState(null, "", "/");
           set(snapshot);
         })
         .catch(() => msg("Չհաջողվեց բեռնել էջը։"));
@@ -321,7 +324,7 @@ function App() {
         try {
           snapshot = await api("state?day=" + encodeURIComponent(dest.day));
           if (
-            location.hash !== address(dest) ||
+            location.pathname !== address(dest) ||
             history.state?.user !== s.me.id
           )
             return;
@@ -403,7 +406,7 @@ function App() {
     ) : (
       <Kiosk
         admin={() => {
-          history.pushState(null, "", "#/manage");
+          history.pushState(null, "", "/manage");
           manageMode(true);
         }}
       />

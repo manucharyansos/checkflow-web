@@ -340,14 +340,14 @@ export function Kiosk({ admin }) {
   function home() {
     lock();
     choose("");
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(null, "", "/");
     reload((x) => x + 1);
   }
   function push(section, card = null) {
     history.pushState(
       { section, card },
       "",
-      card ? "#/pin" : section ? "#/team" : "#/",
+      card ? "/pin" : section ? "/team" : "/",
     );
   }
   useEffect(() => {
