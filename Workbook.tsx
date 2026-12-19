@@ -601,10 +601,10 @@ export function Workbook({
   const settings = s.layouts?.find((l) => l.site === site);
   // Real people behind the summary header: area lead, reviewers, team.
   const leadId = (s.leads || []).find((l) => l.site === site)?.user_id;
-  const reviewers = (s.users || []).filter((u) => u.role === "reviewer");
+  const reviewers = s.reviewers?.length ? s.reviewers : (s.users || []).filter((u) => u.role === "reviewer");
   const people = {
     leadId,
-    lead: leadId ? person(leadId) : "",
+    lead: leadId ? (leadId === s.me.id ? s.me.name : person(leadId)) : "",
     reviewers: reviewers.map((u) => u.name).join(", "),
     contact: reviewers.map((u) => u.name + " · " + u.email).join(", "),
     team: (s.users || []).filter((u) => u.role === "worker" && u.site === site),

@@ -88,7 +88,7 @@ function AreaBoard({ s, runs, person, pickSite, inspect, manager }) {
   const sites = Array.from(new Set<string>(runs.map((r) => r.site)));
   if (!sites.length) return null;
   const leadOf = (site) => {
-    const id = (s.leads || []).find((l) => l.site === site)?.user_id;
+    const id = (s.leads || []).find((l) => l.site === site)?.user_id || (s.lead && s.me.site === site ? s.me.id : null);
     return id ? person(id) : "";
   };
   // One line per area + phase + reason, with everyone involved.

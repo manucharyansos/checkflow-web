@@ -457,6 +457,7 @@ function App() {
     mgr = me.role !== "worker";
   const sites = Array.from(new Set<string>(forms.map((f) => f.site)));
   const openIssues = issues.filter((i) => i.status !== "closed").length;
+  const pageName = page === 3 && !mgr ? "Իմ թիմը" : menu[page];
   const waiting = new Set(
     [...(s.grid || []), ...runs].filter((r) => r.status === "submitted" && r.author !== me.id).map((r) => r.id),
   ).size;
@@ -561,7 +562,7 @@ function App() {
           if (!visible.length) return null;
           return (
             <Fragment key={title}>
-              <small className="navGroup">{title}</small>
+              <small className="navGroup">{!admin && title === "Կարգավորումներ" ? "Թիմ" : title}</small>
               {visible.map((i) => {
                 const Icon = icons[i];
                 const on = !run && (page === i || (page === 7 && i === 5));
@@ -574,7 +575,7 @@ function App() {
                     onClick={() => navigate(i)}
                   >
                     <Icon />
-                    {i === 7 ? "Ամսական աղյուսակ" : menu[i]}
+                    {i === 7 ? "Ամսական աղյուսակ" : i === 3 && !mgr ? "Իմ թիմը" : menu[i]}
                     {open ? <em className="navBadge">{open}</em> : null}
                   </button>
                 );
@@ -607,7 +608,7 @@ function App() {
             ) : run ? (
               (page === 7 ? "Ամսական աղյուսակ" : menu[page]) + " / Ստուգաթերթ"
             ) : (
-              menu[page]
+              pageName
             )}
           </div>
           <button
@@ -761,7 +762,7 @@ function App() {
           </section>
         ) : (
           <>
-            {![0, 5, 7].includes(page) && <h1>{menu[page]}</h1>}
+            {![0, 5, 7].includes(page) && <h1>{pageName}</h1>}
             {page === 0 && (
               <Today
                 s={s}
@@ -815,7 +816,16 @@ function App() {
             )}
             {page === 8 && <ProfilePage me={me} lead={s.lead} sites={sites} busy={busy} load={load} />}
             {page === 3 && (
-              <StaffPage me={me} users={users} sites={sites} leads={s.leads} forms={forms} admin={admin} busy={busy} load={load} />
+              <StaffPage
+                me={me}
+                users={users}
+                sites={sites.length ? sites : Array.from(new Set<string>(users.map((u) => u.site).filter(Boolean)))}
+                leads={s.leads}
+                forms={forms}
+                admin={admin}
+                busy={busy}
+                load={load}
+              />
             )}
             {page === 4 && (
               <HistoryPage events={s.events} person={person} actions={actions} runs={s.grid || runs} />
