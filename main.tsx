@@ -1,7 +1,7 @@
 import { ItemPhotos } from "./Kiosk";
 import { Kiosk, CardSettings } from "./Kiosk";
 import { Workbook } from "./Workbook";
-import { Leads, Profile } from "./Panels";
+import { TemplatesPage, AssignPage, StaffPage, HistoryPage, ProfilePage } from "./AdminPages";
 import { useState, useEffect, useRef, Fragment } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -746,173 +746,9 @@ function App() {
               />
             )}
             {page === 2 && (
-              <>
-                <div className="catalog">
-                  <article className="templates">
-                    <div className="row">
-                      <strong>Ստուգաթերթեր · {forms.length}</strong>
-                      {admin && (
-                        <button
-                          onClick={() => pick({ items: [], days: "12345" })}
-                        >
-                          + Ավելացնել
-                        </button>
-                      )}
-                    </div>
-                    {forms.map((f) => (
-                      <button
-                        className="task"
-                        aria-pressed={form?.id === f.id}
-                        key={f.id}
-                        onClick={() => pick(f)}
-                      >
-                        <ClipboardCheck />
-                        <div>
-                          {f.site}
-                          <small>
-                            {f.phase} · {f.deadline}
-                          </small>
-                        </div>
-                        <span className="tag">{f.items.length} կետ</span>
-                      </button>
-                    ))}
-                  </article>
-                  {!form && (
-                    <article className="empty">
-                      <ClipboardCheck />
-                      Ընտրիր ստուգաթերթը՝ մանրամասները տեսնելու համար։
-                    </article>
-                  )}
-                  {form && (
-                    <form
-                      key={form.id || 0}
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        let d = values(e);
-                        load("forms", {
-                          ...d,
-                          items: String(d.items).split("\n").filter(Boolean),
-                        });
-                      }}
-                    >
-                      <h3>
-                        {form.id
-                          ? form.site + " · " + form.phase
-                          : "Նոր ստուգաթերթ"}
-                      </h3>
-                      <fieldset disabled={!admin} className="editGrid">
-                        <label>
-                          Տարածք
-                          <input
-                            name="site"
-                            required
-                            defaultValue={form.site}
-                            readOnly={!!form.id}
-                          />
-                        </label>
-                        <label>
-                          Փուլ
-                          <input
-                            name="phase"
-                            required
-                            defaultValue={form.phase}
-                            readOnly={!!form.id}
-                          />
-                        </label>
-                        <Week days={form.days} />
-                        <label>
-                          Վերջնաժամկետ (24 ժամ)
-                          <input
-                            name="deadline"
-                            placeholder="09:00"
-                            pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
-                            defaultValue={form.deadline?.slice(0, 5)}
-                            required
-                          />
-                        </label>
-                        <label className="full">
-                          Ստուգման կետեր · մեկ տողում մեկ հարց
-                          <textarea
-                            rows={10}
-                            name="items"
-                            defaultValue={form.items.join("\n")}
-                            required
-                          />
-                        </label>
-                      </fieldset>
-                      {admin && form.id && <ItemPhotos form={form} />}
-                      {admin && (
-                        <button disabled={busy}>
-                          Պահել հաջորդ ստուգումների համար
-                        </button>
-                      )}
-                    </form>
-                  )}
-                </div>
-              </>
+              <TemplatesPage forms={forms} form={form} pick={pick} admin={admin} busy={busy} load={load} Week={Week} />
             )}
-            {page === 6 && admin && (
-              <>
-                <p>
-                  Բացման և փակման կետերը կցիր առանձին։ Չկցված կետերը
-                  աշխատակիցներին չեն երևում։ Սկսված ստուգաթերթի փոփոխությունները
-                  կգործեն հաջորդ ստուգումից։
-                </p>
-                {!forms.length && (
-                  <article>Նախ ստեղծիր կամ ներմուծիր ստուգաթերթերը։</article>
-                )}
-                {forms.map((f) => {
-                  const workers = users.filter(
-                    (u) => u.role === "worker" && u.site === f.site,
-                  );
-                  return (
-                    <details key={f.id}>
-                      <summary>
-                        {f.site} · {f.phase} — {f.owners.filter(Boolean).length}
-                        /{f.items.length}
-                      </summary>
-                      {!workers.length && (
-                        <p>
-                          «Աշխատակիցներ» բաժնում այս տարածքի համար աշխատակից
-                          ավելացրու։
-                        </p>
-                      )}
-                      <form
-                        key={f.revision}
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const data = new FormData(e.currentTarget);
-                          load("forms/" + f.id + "/owners", {
-                            revision: f.revision,
-                            owners: f.items.map(
-                              (_, i) => Number(data.get("q" + i)) || null,
-                            ),
-                          });
-                        }}
-                      >
-                        {f.items.map((q, i) => (
-                          <label key={i}>
-                            {i + 1}. {q}
-                            <select
-                              name={"q" + i}
-                              defaultValue={f.owners[i] || ""}
-                            >
-                              <option value="">Չկցված</option>
-                              {workers.map((u) => (
-                                <option key={u.id} value={u.id}>
-                                  {u.name} · {u.email}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        ))}
-                        <button disabled={busy}>Պահել կցումները</button>
-                      </form>
-                    </details>
-                  );
-                })}
-              </>
-            )}
+            {page === 6 && admin && <AssignPage forms={forms} users={users} busy={busy} load={load} />}
             {(page === 7 || page === 5) && (
               <Workbook
                 key={page}
@@ -933,108 +769,13 @@ function App() {
                 }}
               />
             )}
-            {page === 8 && (
-              <Profile
-                key={me.id + me.updated_at}
-                u={me}
-                self={true}
-                sites={sites}
-                load={load}
-                busy={busy}
-              />
-            )}
+            {page === 8 && <ProfilePage me={me} lead={s.lead} sites={sites} busy={busy} load={load} />}
             {page === 3 && (
-              <>
-                {admin && <CardSettings users={users} sites={sites} />}
-                {admin && (
-                  <Leads
-                    sites={sites}
-                    users={users}
-                    leads={s.leads}
-                    busy={busy}
-                    load={load}
-                  />
-                )}
-                {users.map((u) => (
-                  <article key={u.id}>
-                    <div className="staff">
-                      <UserCircle />
-                      <strong>{u.name}</strong>
-                      <small>{u.email}</small>
-                      {u.site}
-                      <span className="tag">{roles[u.role]}</span>
-                    </div>
-                    {admin && u.role !== "admin" && (
-                      <details key={u.updated_at}>
-                        <summary>Խմբագրել</summary>
-                        <Profile
-                          u={u}
-                          self={false}
-                          sites={sites}
-                          load={load}
-                          busy={busy}
-                        />
-                      </details>
-                    )}
-                  </article>
-                ))}
-                {admin && (
-                  <form
-                    key={users.length}
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      load("users", values(e));
-                    }}
-                  >
-                    <h3>Նոր աշխատակից</h3>
-                    <input name="name" required placeholder="Անուն" />
-                    <input
-                      name="email"
-                      type="email"
-                      required
-                      placeholder="Էլ․ փոստ"
-                    />
-                    <input
-                      name="password"
-                      required
-                      type="password"
-                      minLength={8}
-                      placeholder="Գաղտնաբառ (8+)"
-                    />
-                    <select name="role">
-                      <option value="worker">Աշխատակից</option>
-                      <option value="reviewer">
-                        Վերահսկող՝ բոլոր տարածքները
-                      </option>
-                    </select>
-                    <select name="site">
-                      <option value="">Ընտրել տարածք</option>
-                      {Array.from(
-                        new Set<string>(forms.map((f) => f.site)),
-                      ).map((x) => (
-                        <option key={x}>{x}</option>
-                      ))}
-                    </select>
-                    <button disabled={busy}>Ստեղծել</button>
-                  </form>
-                )}
-              </>
+              <StaffPage me={me} users={users} sites={sites} leads={s.leads} forms={forms} admin={admin} busy={busy} load={load} />
             )}
-            {page === 4 && !s.events.length && (
-              <article className="empty">Գործողություններ դեռ չկան։</article>
+            {page === 4 && (
+              <HistoryPage events={s.events} person={person} actions={actions} runs={s.grid || runs} />
             )}
-            {page === 4 &&
-              s.events.map((e) => (
-                <article key={e.id}>
-                  <div className="staff">
-                    <History />
-                    <strong>{person(e.user_id)}</strong>
-                    {actions[e.action] || "Փոփոխություն"}{" "}
-                    {e.run_id ? "#" + e.run_id : ""}
-                    <small>{stamp(e.at)}</small>
-                  </div>
-                </article>
-              ))}
           </>
         )}
       </main>

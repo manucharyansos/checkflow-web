@@ -1259,3 +1259,460 @@
     background: var(--bg);
   }
 }
+
+/* ---- Admin pages 2026-12: shared sections ---- */
+.screen .apSection {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 0 0 14px;
+}
+.apSection.muted {
+  background: transparent;
+  border-style: dashed;
+}
+.apHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.apHead h2 {
+  margin: 0;
+  font-size: 16px;
+  gap: 9px;
+}
+.apHead h2 svg {
+  color: var(--accent);
+}
+.apHead > button {
+  width: auto;
+}
+.apNote {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+.apSection > .apNote {
+  margin: 4px 0 6px;
+}
+.apMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+.apMain small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.apIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.apIcon.big {
+  width: 44px;
+  height: 44px;
+}
+.apIcon.dawn {
+  background: #fff3dc;
+  color: #c26a06;
+}
+.apIcon.dusk {
+  background: #efeaff;
+  color: #6d4fd8;
+}
+.dark .apIcon.dawn,
+.dark .apIcon.dusk {
+  background: #ffffff12;
+}
+.apToolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.apToolbar > button {
+  width: auto;
+}
+.apToolbar select {
+  width: auto;
+}
+.apCount {
+  color: var(--muted);
+  margin-left: auto;
+}
+.apSearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 220px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 10px;
+}
+.apSearch svg {
+  color: var(--muted);
+}
+.screen .apSearch input {
+  border: 0;
+  outline: 0;
+  flex: 1;
+  background: transparent;
+  padding: 10px 0;
+}
+
+/* Checklists */
+.apSplit {
+  display: grid;
+  grid-template-columns: minmax(280px, 34%) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.apList {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.apAdd {
+  justify-content: center !important;
+}
+.apGroup {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.apGroup.muted {
+  background: transparent;
+  border-style: dashed;
+}
+.apGroup h3 {
+  margin: 0;
+  padding: 12px 14px 8px;
+  font-size: 14px;
+  gap: 8px;
+}
+.apGroup h3 svg {
+  color: var(--accent);
+  width: 17px;
+  height: 17px;
+}
+.apRow,
+.apToggle {
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  font-weight: 400;
+  border-radius: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  justify-content: start;
+  gap: 12px;
+}
+.apToggle {
+  border: 0;
+  color: var(--muted);
+  font-weight: 500;
+}
+.apToggle svg:last-child {
+  margin-left: auto;
+  transition: transform 0.15s;
+}
+.apRow:hover {
+  background: var(--soft);
+}
+.apRow[aria-pressed="true"] {
+  background: var(--soft);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.apTestRow > small {
+  display: block;
+  padding: 0 14px 8px 60px;
+  margin-top: -8px;
+  color: var(--muted);
+}
+.screen .apEditor {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.apEditorHead {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.apEditorHead h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.apEditorHead small {
+  color: var(--muted);
+}
+.screen .apEditor > button {
+  align-self: start;
+}
+
+/* Assignments */
+.screen details.apAssign {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0;
+  margin: 10px 0 0;
+  box-shadow: none;
+}
+.apAssign summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  cursor: pointer;
+  list-style: none;
+  color: inherit;
+}
+.apAssign summary::-webkit-details-marker {
+  display: none;
+}
+.apAssign summary .phaseBar {
+  margin-top: 6px;
+  max-width: 320px;
+}
+.apAssign summary .pill {
+  margin-left: 0;
+}
+.apAssign .chev {
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.apAssign[open] .chev {
+  transform: rotate(180deg);
+}
+.apAssign[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+.screen .apAssign form {
+  border: 0;
+  margin: 0;
+  padding: 12px 14px 14px;
+  display: block;
+}
+.apAssign > .apNote {
+  padding: 0 14px;
+}
+.apBulk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: var(--bg);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.apBulk select {
+  width: auto;
+  min-width: 200px;
+}
+.apItems {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+.apItems li {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.apItems li > span,
+.apItems li > select {
+  vertical-align: middle;
+}
+.apItems li {
+  display: list-item;
+}
+.apItems li > span {
+  display: inline-block;
+  width: calc(100% - 250px);
+  padding-right: 12px;
+}
+.apItems li > select {
+  width: 238px;
+}
+
+/* Staff */
+.apPerson {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.apHead + .apPerson,
+.apNote + .apPerson {
+  border-top: 0;
+}
+.apPersonRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.apPersonRow .pill svg {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+.apPersonRow .pill {
+  margin-left: 0;
+}
+.screen .apPerson details {
+  border: 0;
+  margin: 6px 0 0 48px;
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.screen .apPerson details form {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+.screen .apCreate {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.screen .apCreate h3 {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.screen .apCreate button {
+  grid-column: auto;
+}
+.screen .apLeads article,
+.screen .apKiosk details {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 6px 0 0;
+  background: transparent;
+}
+.screen .apLeads article h3 {
+  display: none;
+}
+.screen .apLeads article > p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+.screen .apKiosk details > summary {
+  padding: 4px 0;
+}
+
+/* History */
+.apEvent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.apHead + .apEvent {
+  border-top: 0;
+}
+.apEvent .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.apTime {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  width: 44px;
+}
+.apEvent small {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* My page */
+.apProfile {
+  max-width: 900px;
+}
+.apProfileCard {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.apProfileCard h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.apProfileCard small {
+  color: var(--muted);
+}
+.apTags {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.apTags .pill {
+  margin-left: 0;
+}
+.avatar.big {
+  width: 58px;
+  height: 58px;
+  font-size: 24px;
+}
+.screen .apSection > form {
+  border: 0;
+  box-shadow: none;
+  padding: 6px 0 0;
+  max-width: none;
+}
+
+@media (max-width: 900px) {
+  .apSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .apList {
+    position: static;
+  }
+  .apItems li > span,
+  .apItems li > select {
+    display: block;
+    width: 100%;
+  }
+  .apItems li > select {
+    margin-top: 6px;
+  }
+  .screen .apPerson details {
+    margin-left: 0;
+  }
+}
+.apPersonRow .apMain {
+  min-width: 150px;
+}
+.apDetail {
+  scroll-margin-top: 70px;
+}
