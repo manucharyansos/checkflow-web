@@ -2277,3 +2277,218 @@
 .tmLegend .muted {
   margin-left: auto;
 }
+
+/* ==== Today page layout v3 (2026-12) ==== */
+.areaRows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+.areaRow {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.1fr) repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px;
+}
+.areaRow.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.areaRow > button {
+  background: transparent;
+  color: inherit;
+  font-weight: 400;
+  border-radius: 9px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.areaRow > button:hover {
+  background: var(--soft);
+}
+.arName {
+  flex-direction: column;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 1px !important;
+}
+.arName strong {
+  font-size: 15px;
+}
+.arName small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.arName em {
+  color: #d93036;
+  font-style: normal;
+}
+.arPhase {
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 6px !important;
+  border: 1px solid var(--line) !important;
+}
+.arTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.arTop svg {
+  width: 16px;
+  height: 16px;
+}
+.arTop small {
+  color: var(--muted);
+}
+.arBar {
+  height: 5px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.arBar i {
+  display: block;
+  height: 100%;
+  background: var(--tone, var(--accent));
+}
+.arMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.arMeta .pill {
+  margin-left: 0;
+}
+.arMeta small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.dayLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+  align-items: start;
+}
+.dayMain {
+  min-width: 0;
+}
+.daySide {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.daySide .attention {
+  margin: 0;
+}
+.viewTabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.viewTabs > button {
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 9px;
+}
+.viewTabs > button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.viewTabs .clearSite {
+  background: var(--soft) !important;
+  color: var(--accent) !important;
+}
+.testSwitch {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.dayMain .teamMonth,
+.dayMain .register {
+  margin-top: 0;
+}
+.dayNumbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 0;
+}
+.dayNumbers > div {
+  background: var(--card);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+}
+.dayNumbers strong {
+  font-size: 22px;
+  line-height: 1.1;
+}
+.dayNumbers small {
+  color: var(--muted);
+}
+.dayNumbers .ok strong {
+  color: #16a34a;
+}
+.dayNumbers .warn strong {
+  color: #c26a06;
+}
+.attention .allGood {
+  margin: 6px 0 2px;
+  color: #16a34a;
+  font-weight: 600;
+}
+.attention button small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 1250px) {
+  .dayLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .daySide {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    order: -1;
+  }
+}
+@media (max-width: 760px) {
+  .areaRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .arName {
+    grid-column: 1 / -1;
+  }
+  .daySide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 1250px) {
+  .daySide {
+    align-items: start;
+  }
+}

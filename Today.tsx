@@ -83,14 +83,62 @@ function phaseState(rows) {
   return { total, filled, tone, text };
 }
 const testPhase = (p) => /\(թեստ\)/.test(p || "");
-function AreaBoard({ s, runs, person, pickSite, inspect, manager, load, busy, today }) {
-  const [tests, showTests] = useState(false);
+function AreaBoard({ s, runs, person, pickSite, current }) {
   const sites = Array.from(new Set<string>(runs.map((r) => r.site)));
   if (!sites.length) return null;
   const leadOf = (site) => {
     const id = (s.leads || []).find((l) => l.site === site)?.user_id || (s.lead && s.me.site === site ? s.me.id : null);
     return id ? person(id) : "";
   };
+  return (
+    <div className="areaRows">
+      {sites.map((site) => {
+        const rows = runs.filter((r) => r.site === site);
+        const phases = Array.from(new Set<string>(rows.map((r) => r.phase))).sort(
+          (a, b) => Number(isClosing(a)) - Number(isClosing(b)) || a.localeCompare(b),
+        );
+        const lead = leadOf(site);
+        const people = new Set(rows.map((r) => r.assignee).filter(Boolean)).size;
+        return (
+          <div key={site} className={"areaRow" + (current === site ? " on" : "")}>
+            <button className="arName" onClick={() => pickSite(current === site ? "" : site)} title="Ցույց տալ միայն այս տարածքը">
+              <strong>{site}</strong>
+              <small>
+                {lead ? lead : <em>ղեկավար չկա</em>} · {people} աշխ.
+              </small>
+            </button>
+            {phases.map((phase) => {
+              const list = rows.filter((r) => r.phase === phase);
+              const st = phaseState(list);
+              const Icon = isClosing(phase) ? Sunset : Sunrise;
+              const pct = st.total ? Math.round((st.filled * 100) / st.total) : 0;
+              return (
+                <button key={phase} className={"arPhase t-" + st.tone} onClick={() => pickSite(site, phase)}>
+                  <span className="arTop">
+                    <Icon />
+                    <strong>{phase}</strong>
+                    <small>{list[0].due.slice(11, 16)}</small>
+                  </span>
+                  <span className="arBar">
+                    <i style={{ width: pct + "%" }} />
+                  </span>
+                  <span className="arMeta">
+                    <span className={"pill t-" + st.tone}>{st.text}</span>
+                    <small>
+                      {st.filled}/{st.total}
+                    </small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Attention({ runs, person, inspect, manager }) {
   // One line per area + phase + reason, with everyone involved.
   const reasons = [
     { tone: "bad", test: (r) => r.status !== "approved" && (r.answers || []).some((a, i) => a?.value === "no" && (r.critical || []).includes(r.items[i])),
@@ -114,82 +162,27 @@ function AreaBoard({ s, runs, person, pickSite, inspect, manager, load, busy, to
     }));
   });
   return (
-    <>
-      <div className="areaBoard">
-        {sites.map((site) => {
-          const rows = runs.filter((r) => r.site === site);
-          const phases = Array.from(new Set<string>(rows.map((r) => r.phase))).sort(
-            (a, b) => Number(isClosing(a)) - Number(isClosing(b)) || a.localeCompare(b),
-          );
-          const testCount = phases.filter(testPhase).length;
-          const visiblePhases = phases.filter((p) => tests || !testPhase(p));
-          const lead = leadOf(site);
-          const people = new Set(rows.map((r) => r.assignee).filter(Boolean)).size;
-          return (
-            <article key={site} className="areaCard">
-              <button className="areaHead" onClick={() => pickSite(site)} title="Ցույց տալ միայն այս տարածքը">
-                <strong>{site}</strong>
-                <small>
-                  Ղեկավար՝ {lead ? <span className="leadName">{lead}</span> : <em>նշանակված չէ</em>} · {people} աշխատակից
-                </small>
-              </button>
-              {visiblePhases.map((phase) => {
-                const list = rows.filter((r) => r.phase === phase);
-                const st = phaseState(list);
-                const Icon = isClosing(phase) ? Sunset : Sunrise;
-                const pct = st.total ? Math.round((st.filled * 100) / st.total) : 0;
-                return (
-                  <button key={phase} className={"phaseBox t-" + st.tone} onClick={() => pickSite(site, phase)}>
-                    <span className="phaseTop">
-                      <Icon />
-                      <strong>{phase}</strong>
-                      <small>{list[0].due.slice(11, 16)}</small>
-                      <span className={"pill t-" + st.tone}>{st.text}</span>
-                    </span>
-                    <span className="phaseBar">
-                      <i style={{ width: pct + "%" }} />
-                    </span>
-                    <span className="phaseMeta">
-                      <span>
-                        {st.filled} / {st.total} կետ
-                      </span>
-                      <span>{list.length} ստուգաթերթ</span>
-                    </span>
-                  </button>
-                );
-              })}
-              {testCount > 0 && (
-                <button className="testToggle" onClick={() => showTests(!tests)}>
-                  {tests ? "Թաքցնել թեստային ձևերը" : "+ " + testCount + " թեստային ձև"}
-                </button>
-              )}
-            </article>
-          );
-        })}
-      </div>
-      {attention.length > 0 && (
-        <article className="attention">
-          <h3>
-            <TriangleAlert /> Ուշադրության կարիք ունի
-          </h3>
-          {attention.slice(0, 8).map(({ r, tone, text, who }, i) => (
-            <button key={r.id + "-" + i} onClick={() => inspect(r)}>
-              <span className={"dot t-" + tone} />
-              <span>
-                <strong>
-                  {r.site} · {r.phase}
-                </strong>
-                <small>
-                  {text} · {who}
-                </small>
-              </span>
-              <ArrowRight />
-            </button>
-          ))}
-          {attention.length > 8 && <small className="more">և ևս {attention.length - 8}</small>}
-        </article>
-      )}
-    </>
+    <article className="attention">
+      <h3>
+        <TriangleAlert /> Ուշադրության կարիք ունի
+      </h3>
+      {!attention.length && <p className="allGood">✓ Ամեն ինչ կարգին է</p>}
+      {attention.slice(0, 8).map(({ r, tone, text, who }, i) => (
+        <button key={r.id + "-" + i} onClick={() => inspect(r)}>
+          <span className={"dot t-" + tone} />
+          <span>
+            <strong>
+              {r.site} · {r.phase}
+            </strong>
+            <small>
+              {text} · {who}
+            </small>
+          </span>
+          <ArrowRight />
+        </button>
+      ))}
+      {attention.length > 8 && <small className="more">և ևս {attention.length - 8}</small>}
+    </article>
   );
 }
 
@@ -403,11 +396,18 @@ export function Today({
   query,
   setQuery,
 }) {
-  const { runs, me } = s;
+  const { me } = s;
+  // Test ("(թեստ)") forms are hidden unless switched on, or unless they are all there is.
+  const [tests, setTests] = useState(false);
+  const hasTests = s.runs.some((r) => testPhase(r.phase));
+  const hasReal = s.runs.some((r) => !testPhase(r.phase));
+  const keep = (r) => tests || !hasReal || !testPhase(r.phase);
+  const runs = s.runs.filter(keep);
+  const sv = { ...s, runs, grid: (s.grid || []).filter(keep) };
+  const [view, setView] = useState("month");
   const { site, phase, search, metric } = query;
   const patch = (data) => setQuery({ ...query, ...data });
   const [menu, showMenu] = useState(false);
-  const [showAll, setShowAll] = useState(false);
   const [cal, showCal] = useState(false);
   const ctx = {
     day: s.day,
@@ -528,50 +528,37 @@ export function Today({
           </div>
         </div>
       </div>
-      <p className="daySummary">
-        <span>
-          <strong>{base.length}</strong> ստուգաթերթ
-        </span>
-        <span>
-          <strong>{base.filter(sent).length}</strong> հանձնված ({ratio}%)
-        </span>
-        <span className="ok">
-          <strong>{base.filter((r) => r.status === "approved").length}</strong> հաստատված
-        </span>
-        {base.filter(late).length > 0 && (
-          <span className="warn">
-            <strong>{base.filter(late).length}</strong> ժամկետանց
-          </span>
-        )}
-      </p>
       <AreaBoard
-        s={s}
-        load={load}
-        busy={busy}
-        today={today}
+        s={sv}
         runs={runs}
+        current={current}
         person={(id) => (id === me.id ? me.name : person(id))}
-        manager={me.role !== "worker"}
-        inspect={inspect}
-        pickSite={(site, phase = "") => {
-          setQuery({ ...query, site, phase, metric: 0 });
-          requestAnimationFrame(() =>
-            document.querySelector(".teamMonth")?.scrollIntoView({ behavior: "smooth" }),
-          );
-        }}
+        pickSite={(site, phase = "") => setQuery({ ...query, site, phase, metric: 0 })}
       />
-      <TeamMonth s={s} site={current} today={today} load={load} busy={busy} inspect={inspect} person={(id) => (id === me.id ? me.name : person(id))} />
-      {current && (
-        <button className="ghost showAll" onClick={() => setQuery({ ...query, site: "", phase: "" })}>
-          Ցույց տալ բոլոր տարածքները
-        </button>
-      )}
-      {!showAll && (
-        <button className="ghost showAll" onClick={() => setShowAll(true)}>
-          Այս օրվա ցուցակը ({runs.length} ստուգաթերթ)
-        </button>
-      )}
-      {showAll && (
+      <div className="dayLayout">
+        <div className="dayMain">
+          <div className="viewTabs">
+            <button aria-pressed={view === "month"} onClick={() => setView("month")}>
+              Ամսական պատկեր
+            </button>
+            <button aria-pressed={view === "list"} onClick={() => setView("list")}>
+              Օրվա ցուցակ · {list.length}
+            </button>
+            {current && (
+              <button className="clearSite" onClick={() => setQuery({ ...query, site: "", phase: "" })}>
+                {current} ✕
+              </button>
+            )}
+            {hasTests && hasReal && (
+              <label className="testSwitch">
+                <input type="checkbox" checked={tests} onChange={(e) => setTests(e.target.checked)} /> Թեստային ձևեր
+              </label>
+            )}
+          </div>
+          {view === "month" && (
+            <TeamMonth s={sv} site={current} today={today} load={load} busy={busy} inspect={inspect} person={(id) => (id === me.id ? me.name : person(id))} />
+          )}
+      {view === "list" && (
       <div className="register">
         <div className="filterBar">
           <div className="phaseTabs">
@@ -601,7 +588,6 @@ export function Today({
                 aria-label="Տարածք"
                 value={current}
                 onChange={(e) => {
-                  if (!e.target.value) setShowAll(true);
                   patch({ site: e.target.value, phase: "" });
                 }}
               >
@@ -720,18 +706,38 @@ export function Today({
         )}
         <div className="footCount">
           {list.length} / {runs.length} ստուգաթերթ
-          <button
-            className="ghost"
-            onClick={() => {
-              setShowAll(false);
-              setQuery({ site: "", phase: "", search: "", metric: 0 });
-            }}
-          >
-            Թաքցնել
-          </button>
+
         </div>
       </div>
       )}
+        </div>
+        <div className="daySide">
+          <article className="dayNumbers">
+            <div>
+              <strong>{base.length}</strong>
+              <small>ստուգաթերթ</small>
+            </div>
+            <div>
+              <strong>{ratio}%</strong>
+              <small>հանձնված</small>
+            </div>
+            <div className="ok">
+              <strong>{base.filter((r) => r.status === "approved").length}</strong>
+              <small>հաստատված</small>
+            </div>
+            <div className={base.filter(late).length ? "warn" : ""}>
+              <strong>{base.filter(late).length}</strong>
+              <small>ժամկետանց</small>
+            </div>
+          </article>
+          <Attention
+            runs={pool}
+            person={(id) => (id === me.id ? me.name : person(id))}
+            manager={me.role !== "worker"}
+            inspect={inspect}
+          />
+        </div>
+      </div>
     </div>
   );
 }
