@@ -2,7 +2,7 @@ import { ItemPhotos } from "./Kiosk";
 import { Kiosk, CardSettings } from "./Kiosk";
 import { Workbook } from "./Workbook";
 import { Leads, Profile } from "./Panels";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import { createRoot } from "react-dom/client";
 import {
   House,
@@ -21,7 +21,7 @@ import {
   Download,
 } from "lucide-react";
 import "./style.css";
-import { Today, ViewSwitch } from "./Today";
+import { Today, ViewSwitch, Issues } from "./Today";
 import { ChartColumn, Link2, UserCircle, Table2 } from "lucide-react";
 const stamp = (v: string) =>
   v?.replace(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}).*$/, "$3.$2.$1 $4");
@@ -121,6 +121,12 @@ const menu = [
   "Կցումներ",
   "Աղյուսակ",
   "Իմ էջը",
+];
+// Sidebar groups: daily work, setup, other. Same pages and permissions as before.
+const menuGroups: [string, number[]][] = [
+  ["Ամենօրյա", [0, 1, 7, 5]],
+  ["Կարգավորումներ", [2, 6, 3]],
+  ["Այլ", [4, 8]],
 ];
 const icons = [
   House,
@@ -437,6 +443,7 @@ function App() {
     admin = me.role === "admin",
     mgr = me.role !== "worker";
   const sites = Array.from(new Set<string>(forms.map((f) => f.site)));
+  const openIssues = issues.filter((i) => i.status !== "closed").length;
   const person = (id) =>
     id === me.id ? me.name : users.find((u) => u.id === id)?.name || "#" + id;
   const navigate = (target) => {
@@ -524,29 +531,30 @@ function App() {
             Ստուգաթերթ · {run.phase}
           </button>
         )}
-        {menu.map((name, i) => {
-          if (i === 7) return null;
-          let Icon = icons[i];
+        {menuGroups.map(([title, pages]) => {
+          const visible = pages.filter((i) => allowed(me, s.lead, i));
+          if (!visible.length) return null;
           return (
-            allowed(me, s.lead, i) && (
-              <button
-                key={i}
-                aria-current={
-                  !run && (page === i || (page === 7 && i === 0))
-                    ? "page"
-                    : undefined
-                }
-                className={
-                  !run && (page === i || (page === 7 && i === 0))
-                    ? "active"
-                    : ""
-                }
-                onClick={() => navigate(i)}
-              >
-                <Icon />
-                {name}
-              </button>
-            )
+            <Fragment key={title}>
+              <small className="navGroup">{title}</small>
+              {visible.map((i) => {
+                const Icon = icons[i];
+                const on = !run && page === i;
+                const open = i === 1 && openIssues;
+                return (
+                  <button
+                    key={i}
+                    aria-current={on ? "page" : undefined}
+                    className={on ? "active" : ""}
+                    onClick={() => navigate(i)}
+                  >
+                    <Icon />
+                    {i === 7 ? "Ամսական աղյուսակ" : menu[i]}
+                    {open ? <em className="navBadge">{open}</em> : null}
+                  </button>
+                );
+              })}
+            </Fragment>
           );
         })}
         <button onClick={() => load("logout", {})}>
@@ -714,53 +722,16 @@ function App() {
                 setQuery={setQuery}
               />
             )}
-            {page === 1 &&
-              (!issues.length ? (
-                <article className="empty">Գրանցված խնդիր չկա։</article>
-              ) : (
-                issues.map((i) => (
-                  <article
-                    className="issueCard"
-                    key={i.id + "-" + i.updated_at}
-                  >
-                    <h3>
-                      #{i.id} <span className="tag">{labels[i.status]}</span>
-                    </h3>
-                    {i.question}
-                    <p>{i.note}</p>
-                    {mgr ? (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          load("issues/" + i.id, values(e));
-                        }}
-                      >
-                        <input
-                          name="owner"
-                          required
-                          defaultValue={i.owner}
-                          placeholder="Պատասխանատու"
-                        />
-                        <select name="status" defaultValue={i.status}>
-                          {["open", "working", "closed"].map((k) => (
-                            <option value={k} key={k}>
-                              {labels[k]}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          name="resolution"
-                          placeholder="Լուծում"
-                          defaultValue={i.resolution}
-                        />
-                        <button disabled={busy}>Պահել</button>
-                      </form>
-                    ) : (
-                      i.resolution
-                    )}
-                  </article>
-                ))
-              ))}
+            {page === 1 && (
+              <Issues
+                issues={issues}
+                mgr={mgr}
+                busy={busy}
+                labels={labels}
+                person={person}
+                save={(id, data) => load("issues/" + id, data)}
+              />
+            )}
             {page === 2 && (
               <>
                 <div className="catalog">

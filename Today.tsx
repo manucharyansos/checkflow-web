@@ -13,6 +13,7 @@ import {
   Sun,
   ChevronRight,
   ChevronLeft,
+  TriangleAlert,
 } from "lucide-react";
 import { useState } from "react";
 import "./today.css";
@@ -45,6 +46,138 @@ const months =
   );
 const days =
   "Կիրակի Երկուշաբթի Երեքշաբթի Չորեքշաբթի Հինգշաբթի Ուրբաթ Շաբաթ".split(" ");
+
+// ---- Area overview (admin redesign 2026-12) ----
+// Groups the day's personal checklists by area and phase. Read-only: it uses
+// the same runs and opens the same inspection as the table below.
+const isClosing = (phase) => phase.toLowerCase().includes("փակ");
+function phaseState(rows) {
+  const answers = rows.flatMap((r) => r.answers || []);
+  const total = rows.reduce((n, r) => n + r.items.length, 0);
+  const filled = answers.filter((a) => a?.value).length;
+  const no = answers.filter((a) => a?.value === "no").length;
+  let tone = "gray",
+    text = "Չի սկսվել";
+  if (rows.every((r) => r.status === "approved")) {
+    tone = "ok";
+    text = "Հաստատված";
+  } else if (no) {
+    tone = "bad";
+    text = no + " «Ոչ» պատասխան";
+  } else if (rows.some(late)) {
+    tone = "warn";
+    text = "Ժամկետանց";
+  } else if (rows.some((r) => r.status === "returned")) {
+    tone = "warn";
+    text = "Վերադարձված";
+  } else if (rows.every(sent)) {
+    tone = "blue";
+    text = "Սպասում է հաստատման";
+  } else if (filled) {
+    tone = "blue";
+    text = "Ընթացքում";
+  }
+  return { total, filled, tone, text };
+}
+function AreaBoard({ s, runs, person, pickSite, inspect, manager }) {
+  const sites = Array.from(new Set<string>(runs.map((r) => r.site)));
+  if (!sites.length) return null;
+  const leadOf = (site) => {
+    const id = (s.leads || []).find((l) => l.site === site)?.user_id;
+    return id ? person(id) : "";
+  };
+  // One line per area + phase + reason, with everyone involved.
+  const reasons = [
+    { tone: "bad", test: (r) => r.status !== "approved" && (r.answers || []).some((a) => a?.value === "no"),
+      text: (rs) => rs.reduce((n, r) => n + (r.answers || []).filter((a) => a?.value === "no").length, 0) + " «Ոչ» պատասխան" },
+    { tone: "warn", test: late, text: () => "Ժամկետանց է" },
+    ...(manager ? [{ tone: "blue", test: (r) => r.status === "submitted", text: (rs) => "Սպասում է հաստատման · " + rs.length + " ստուգաթերթ" }] : []),
+  ];
+  const attention = reasons.flatMap(({ tone, test, text }) => {
+    const groups = new Map<string, any[]>();
+    runs.filter(test).forEach((r) => {
+      const k = r.site + "\u0000" + r.phase;
+      groups.set(k, [...(groups.get(k) || []), r]);
+    });
+    return [...groups.values()].map((rs) => ({
+      r: rs[0],
+      tone,
+      text: text(rs),
+      who: [...new Set(rs.map((r) => (r.assignee || r.author ? person(r.assignee || r.author) : "Չկցված")))].join(", "),
+    }));
+  });
+  return (
+    <>
+      <div className="areaBoard">
+        {sites.map((site) => {
+          const rows = runs.filter((r) => r.site === site);
+          const phases = Array.from(new Set<string>(rows.map((r) => r.phase))).sort(
+            (a, b) => Number(isClosing(a)) - Number(isClosing(b)) || a.localeCompare(b),
+          );
+          const lead = leadOf(site);
+          const people = new Set(rows.map((r) => r.assignee).filter(Boolean)).size;
+          return (
+            <article key={site} className="areaCard">
+              <button className="areaHead" onClick={() => pickSite(site)} title="Ցույց տալ միայն այս տարածքը">
+                <strong>{site}</strong>
+                <small>
+                  Ղեկավար՝ {lead ? <span className="leadName">{lead}</span> : <em>նշանակված չէ</em>} · {people} աշխատակից
+                </small>
+              </button>
+              {phases.map((phase) => {
+                const list = rows.filter((r) => r.phase === phase);
+                const st = phaseState(list);
+                const Icon = isClosing(phase) ? Sunset : Sunrise;
+                const pct = st.total ? Math.round((st.filled * 100) / st.total) : 0;
+                return (
+                  <button key={phase} className={"phaseBox t-" + st.tone} onClick={() => pickSite(site, phase)}>
+                    <span className="phaseTop">
+                      <Icon />
+                      <strong>{phase}</strong>
+                      <small>{list[0].due.slice(11, 16)}</small>
+                      <span className={"pill t-" + st.tone}>{st.text}</span>
+                    </span>
+                    <span className="phaseBar">
+                      <i style={{ width: pct + "%" }} />
+                    </span>
+                    <span className="phaseMeta">
+                      <span>
+                        {st.filled} / {st.total} կետ
+                      </span>
+                      <span>{list.length} ստուգաթերթ</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </article>
+          );
+        })}
+      </div>
+      {attention.length > 0 && (
+        <article className="attention">
+          <h3>
+            <TriangleAlert /> Ուշադրության կարիք ունի
+          </h3>
+          {attention.slice(0, 8).map(({ r, tone, text, who }, i) => (
+            <button key={r.id + "-" + i} onClick={() => inspect(r)}>
+              <span className={"dot t-" + tone} />
+              <span>
+                <strong>
+                  {r.site} · {r.phase}
+                </strong>
+                <small>
+                  {text} · {who}
+                </small>
+              </span>
+              <ArrowRight />
+            </button>
+          ))}
+          {attention.length > 8 && <small className="more">և ևս {attention.length - 8}</small>}
+        </article>
+      )}
+    </>
+  );
+}
 export function Today({
   s,
   person,
@@ -173,6 +306,19 @@ export function Today({
           );
         })}
       </div>
+      <AreaBoard
+        s={s}
+        runs={runs}
+        person={(id) => (id === me.id ? me.name : person(id))}
+        manager={me.role !== "worker"}
+        inspect={inspect}
+        pickSite={(site, phase = "") => {
+          setQuery({ ...query, site, phase, metric: 0 });
+          requestAnimationFrame(() =>
+            document.querySelector(".register")?.scrollIntoView({ behavior: "smooth" }),
+          );
+        }}
+      />
       <div className="register">
         <div className="filterBar">
           <div className="phaseTabs">
@@ -320,6 +466,84 @@ export function Today({
           {list.length} / {runs.length} ստուգաթերթ
         </div>
       </div>
+    </div>
+  );
+}
+
+// ---- Issues page (admin redesign 2026-12) ----
+// Same save action and fields as before (owner, status, resolution);
+// adds filters and the area / phase / day / reporter of each issue.
+const issueTone = { open: "bad", working: "warn", closed: "ok" };
+export function Issues({ issues, mgr, busy, labels, person, save }) {
+  const [status, setStatus] = useState("open");
+  const [site, setSite] = useState("");
+  const sites = Array.from(new Set<string>(issues.map((i) => i.site).filter(Boolean)));
+  const count = (k) => issues.filter((i) => (!site || i.site === site) && i.status === k).length;
+  const list = issues.filter(
+    (i) => (!status || i.status === status) && (!site || i.site === site),
+  );
+  return (
+    <div className="issuesPage">
+      <p className="sub">«Ոչ» պատասխաններն ու նշումները այստեղ են գալիս՝ լուծման համար։</p>
+      <div className="issueFilters">
+        {["open", "working", "closed", ""].map((k) => (
+          <button key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>
+            {k ? labels[k] : "Բոլորը"}
+            <small>{k ? count(k) : issues.filter((i) => !site || i.site === site).length}</small>
+          </button>
+        ))}
+        {sites.length > 1 && (
+          <select aria-label="Տարածք" value={site} onChange={(e) => setSite(e.target.value)}>
+            <option value="">Բոլոր տարածքները</option>
+            {sites.map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        )}
+      </div>
+      {!list.length && (
+        <article className="empty">
+          {issues.length ? "Այս ֆիլտրով խնդիր չկա։" : "Գրանցված խնդիր չկա։"}
+        </article>
+      )}
+      {list.map((i) => (
+        <article className={"issueCard t-" + issueTone[i.status]} key={i.id + "-" + i.updated_at}>
+          <div className="issueBody">
+            <h3>
+              {i.question}
+              <span className={"pill t-" + issueTone[i.status]}>{labels[i.status]}</span>
+            </h3>
+            <small className="issueMeta">
+              #{i.id}
+              {i.site && " · " + i.site}
+              {i.phase && " · " + i.phase}
+              {i.day && " · " + i.day.split("-").reverse().join(".")}
+              {i.reporter && " · Հայտնեց՝ " + person(i.reporter)}
+            </small>
+            {i.note && <blockquote>{i.note}</blockquote>}
+            {!mgr && i.resolution && <p className="resolution">Լուծում՝ {i.resolution}</p>}
+          </div>
+          {mgr && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                save(i.id, Object.fromEntries(new FormData(e.currentTarget)));
+              }}
+            >
+              <input name="owner" required defaultValue={i.owner} placeholder="Ով է լուծում" />
+              <select name="status" defaultValue={i.status}>
+                {["open", "working", "closed"].map((k) => (
+                  <option value={k} key={k}>
+                    {labels[k]}
+                  </option>
+                ))}
+              </select>
+              <input name="resolution" placeholder="Լուծում / մեկնաբանություն" defaultValue={i.resolution} />
+              <button disabled={busy}>Պահել</button>
+            </form>
+          )}
+        </article>
+      ))}
     </div>
   );
 }
