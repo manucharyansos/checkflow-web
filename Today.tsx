@@ -269,6 +269,178 @@ function DayCalendar({ s, load, busy, today, close }) {
   );
 }
 
+// ---- The paper form as an app table (2026-12) ----
+// Rows = days of the month, columns = checklist items (as in the Excel file),
+// then responsible person, completeness, security status and notes.
+// Several people may share one day's form: their answers are merged by item.
+const reviewWord = (rs) =>
+  !rs.length
+    ? ""
+    : rs.every((r) => r.status === "approved")
+      ? rs.some((r) => r.feedback)
+        ? "Դիտողություն կա"
+        : "Հաստատված է"
+      : rs.some((r) => r.status === "returned")
+        ? "Վերադարձված"
+        : rs.every((r) => ["submitted", "approved"].includes(r.status))
+          ? "Ստուգման ենթակա"
+          : "Լրացվում է";
+const reviewTone = { "Հաստատված է": "ok", "Դիտողություն կա": "warn", Վերադարձված: "bad", "Ստուգման ենթակա": "blue", "Լրացվում է": "gray" };
+function SheetView({ s, site, today, load, busy, inspect, person }) {
+  const all = (s.grid || []).filter((r) => !site || r.site === site);
+  const sites = Array.from(new Set<string>(all.map((r) => r.site)));
+  const [areaPick, setArea] = useState("");
+  const area = sites.includes(areaPick) ? areaPick : sites[0] || "";
+  const phases = Array.from(new Set<string>(all.filter((r) => r.site === area).map((r) => r.phase))).sort(
+    (a, b) => Number(isClosing(a)) - Number(isClosing(b)) || a.localeCompare(b),
+  );
+  const [phasePick, setPhase] = useState("");
+  const phase = phases.includes(phasePick) ? phasePick : phases[0] || "";
+  const rows = all.filter((r) => r.site === area && r.phase === phase);
+  // columns from item keys, in first-seen order
+  const cols = new Map<string, string>();
+  rows.forEach((r) => r.items.forEach((q, i) => cols.has(r.keys?.[i] || q) || cols.set(r.keys?.[i] || q, q)));
+  const columns = [...cols.entries()];
+  const [y, m] = s.day.split("-").map(Number);
+  const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const days = Array.from({ length: count }, (_, i) => y + "-" + String(m).padStart(2, "0") + "-" + String(i + 1).padStart(2, "0"));
+  const wd = ["Կիր", "Երկ", "Երք", "Չրք", "Հնգ", "Ուրբ", "Շբթ"];
+  const shift = (n) => load("", null, new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10));
+  const name = (id) => (id === s.me.id ? s.me.name : person(id));
+  if (!all.length) return <article className="sheetView empty">Այս ամսում ստուգումներ չկան։</article>;
+  return (
+    <article className="sheetView">
+      <div className="svHead">
+        <div className="svTabs">
+          {sites.length > 1 &&
+            sites.map((v) => (
+              <button key={v} aria-pressed={v === area} onClick={() => setArea(v)}>
+                {v}
+              </button>
+            ))}
+          {phases.map((v) => (
+            <button key={v} aria-pressed={v === phase} className="ph" onClick={() => setPhase(v)}>
+              {isClosing(v) ? <Sunset /> : <Sunrise />} {v}
+            </button>
+          ))}
+        </div>
+        <div className="mbHead" style={{ margin: 0 }}>
+          <button disabled={busy} onClick={() => shift(-1)} title="Նախորդ ամիս">
+            <ChevronLeft />
+          </button>
+          <h3>
+            {monthNames[m - 1]} {y}
+          </h3>
+          <button disabled={busy} onClick={() => shift(1)} title="Հաջորդ ամիս">
+            <ChevronRight />
+          </button>
+        </div>
+      </div>
+      <ol className="svItems">
+        {columns.map(([k, q]) => (
+          <li key={k}>{q}</li>
+        ))}
+      </ol>
+      <div className="svScroll">
+        <table>
+          <thead>
+            <tr>
+              <th className="svSticky">Ամսաթիվ</th>
+              <th>{isClosing(phase) ? "Փակման ժամ" : "Բացման ժամ"}</th>
+              {columns.map(([k, q], i) => (
+                <th key={k} title={q} className="svQ">
+                  {i + 1}
+                </th>
+              ))}
+              <th>Պատասխանատու</th>
+              <th>Ամբողջական</th>
+              <th>Անվտանգության ղեկավար</th>
+              <th className="svNotesH">Նշումներ / խնդիրներ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {days.map((d) => {
+              const rs = rows.filter((r) => r.day === d);
+              const dow = new Date(d + "T00:00:00Z").getUTCDay();
+              const cell = (k) => {
+                for (const r of rs) {
+                  const i = r.items.findIndex((q, j) => (r.keys?.[j] || q) === k);
+                  if (i >= 0) return { r, a: r.answers?.[i] || {} };
+                }
+                return null;
+              };
+              const answers = rs.flatMap((r) => r.answers || []);
+              const sent = rs.length && rs.every((r) => ["submitted", "approved"].includes(r.status));
+              const complete = sent && rs.every((r) => r.items.every((_, i) => ["yes", "na"].includes(r.answers?.[i]?.value)));
+              const times = rs.map((r) => r.submitted).filter(Boolean).sort();
+              const notes = [
+                ...rs.flatMap((r) => r.items.map((q, i) => ({ q, a: r.answers?.[i] })).filter((x) => x.a?.value && x.a.value !== "yes" && x.a.note).map((x) => x.q + ": " + x.a.note)),
+                ...rs.filter((r) => r.feedback).map((r) => "Անվտ. ղեկ.՝ " + r.feedback),
+              ];
+              const review = reviewWord(rs);
+              return (
+                <tr key={d} className={(d === today ? "now " : "") + (d === s.day ? "sel " : "") + (dow === 0 || dow === 6 ? "wk " : "") + (rs.length ? "" : "off")}>
+                  <td className="svSticky">
+                    <button className="svDate" disabled={busy} onClick={() => load("", null, d)}>
+                      <b>{d.slice(8)}</b>
+                      <small>{wd[dow]}</small>
+                    </button>
+                  </td>
+                  <td className="svTime">{times.length ? String(times[times.length - 1]).slice(11, 16) : ""}</td>
+                  {columns.map(([k]) => {
+                    const c = cell(k);
+                    if (!c) return <td key={k} />;
+                    const v = c.a.value;
+                    return (
+                      <td key={k}>
+                        <button
+                          className={"svA a-" + (v || "none")}
+                          title={(v === "yes" ? "Այո" : v === "no" ? "Ոչ" : v === "na" ? "Չի կիրառվում" : "Չլրացված") + (c.a.note ? " · " + c.a.note : "")}
+                          onClick={() => inspect(c.r)}
+                        >
+                          {v === "yes" ? "✓" : v === "no" ? "✗" : v === "na" ? "—" : ""}
+                        </button>
+                      </td>
+                    );
+                  })}
+                  <td className="svPerson">
+                    {Array.from(new Set(rs.map((r) => r.author || r.assignee).filter(Boolean)))
+                      .map((id: any) => name(id))
+                      .join(", ")}
+                  </td>
+                  <td>
+                    {rs.length > 0 && sent && <span className={"pill " + (complete ? "t-ok" : "t-bad")}>{complete ? "Այո" : "Ոչ"}</span>}
+                    {rs.length > 0 && !sent && answers.some((a) => a?.value) && <span className="pill t-gray">Լրացվում է</span>}
+                  </td>
+                  <td>{review && <span className={"pill t-" + reviewTone[review]}>{review}</span>}</td>
+                  <td className="svNotes" title={notes.join("\n")}>
+                    {notes.join(" · ")}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="tmLegend">
+        <span>
+          <b className="svA a-yes">✓</b> Այո
+        </span>
+        <span>
+          <b className="svA a-no">✗</b> Ոչ
+        </span>
+        <span>
+          <b className="svA a-na">—</b> Չի կիրառվում
+        </span>
+        <span>
+          <b className="svA a-none" /> Չլրացված
+        </span>
+        <span className="muted">Վանդակին սեղմելիս բացվում է ստուգաթերթը</span>
+      </div>
+    </article>
+  );
+}
+
 // ---- Big month calendar + the chosen day's checklists (2026-12) ----
 function MonthBoard({ s, site, today, load, busy }) {
   const [y, m] = s.day.split("-").map(Number);
@@ -447,6 +619,12 @@ export function Today({
   const keep = (r) => tests || !hasReal || !testPhase(r.phase);
   const runs = s.runs.filter(keep);
   const sv = { ...s, runs, grid: (s.grid || []).filter(keep) };
+  // Area leads open on the paper-form table; others on the calendar. The choice is remembered.
+  const [view, setViewState] = useState(() => sessionStorage.getItem("todayView" + me.id) || (s.lead && me.role === "worker" ? "sheet" : "cal"));
+  const setView = (v) => {
+    sessionStorage.setItem("todayView" + me.id, v);
+    setViewState(v);
+  };
   const { site, phase, search, metric } = query;
   const patch = (data) => setQuery({ ...query, ...data });
   const [menu, showMenu] = useState(false);
@@ -580,6 +758,12 @@ export function Today({
       <div className="dayLayout">
         <div className="dayMain">
           <div className="viewTabs">
+            <button aria-pressed={view === "sheet"} onClick={() => setView("sheet")}>
+              Աղյուսակ
+            </button>
+            <button aria-pressed={view === "cal"} onClick={() => setView("cal")}>
+              Օրացույց
+            </button>
             {current && (
               <button className="clearSite" onClick={() => setQuery({ ...query, site: "", phase: "" })}>
                 {current}
@@ -592,8 +776,11 @@ export function Today({
               </label>
             )}
           </div>
-          <MonthBoard s={sv} site={current} today={today} load={load} busy={busy} />
-          <DayList
+          {view === "sheet" && (
+            <SheetView s={sv} site={current} today={today} load={load} busy={busy} inspect={inspect} person={person} />
+          )}
+          {view === "cal" && <MonthBoard s={sv} site={current} today={today} load={load} busy={busy} />}
+          {view === "cal" && <DayList
             s={s}
             list={base}
             me={me}
@@ -602,7 +789,7 @@ export function Today({
             inspect={inspect}
             person={person}
             title={date.getUTCDate() + " " + months[date.getUTCMonth()] + " · ստուգումներ"}
-          />
+          />}
         </div>
         <div className="daySide">
           <article className="dayNumbers">
