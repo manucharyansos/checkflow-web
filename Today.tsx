@@ -14,7 +14,10 @@ import {
   ChevronRight,
   ChevronLeft,
   TriangleAlert,
+  FileSpreadsheet,
+  FileText,
 } from "lucide-react";
+import { exportExcel, exportPdf } from "./report";
 import { useState } from "react";
 import "./today.css";
 
@@ -192,6 +195,13 @@ export function Today({
   const { runs, me } = s;
   const { site, phase, search, metric } = query;
   const patch = (data) => setQuery({ ...query, ...data });
+  const [menu, showMenu] = useState(false);
+  const ctx = {
+    day: s.day,
+    runs,
+    labels,
+    person: (id) => (id === me.id ? me.name : person(id)),
+  };
   const name = (r) =>
     (r.assignee || r.author) === me.id
       ? me.name
@@ -266,13 +276,44 @@ export function Today({
               <ChevronRight />
             </button>
           </div>
-          <button
-            className="export"
-            title="Ներբեռնել օրվա բոլոր գրառումները"
-            onClick={report}
-          >
-            <Download /> Արտահանել
-          </button>
+          <div className="exportMenu">
+            <button
+              className="export"
+              title="Ներբեռնել օրվա բոլոր գրառումները"
+              aria-expanded={menu}
+              onClick={() => showMenu(!menu)}
+            >
+              <Download /> Արտահանել
+            </button>
+            {menu && (
+              <div className="exportList" onMouseLeave={() => showMenu(false)}>
+                <button
+                  onClick={() => {
+                    showMenu(false);
+                    exportExcel(ctx).catch(() => alert("Excel-ը չստեղծվեց։ Կրկին փորձիր։"));
+                  }}
+                >
+                  <FileSpreadsheet /> Excel (.xlsx)
+                </button>
+                <button
+                  onClick={() => {
+                    showMenu(false);
+                    if (!exportPdf(ctx)) alert("Թույլատրիր նոր պատուհանը (pop-up) այս կայքի համար։");
+                  }}
+                >
+                  <FileText /> PDF
+                </button>
+                <button
+                  onClick={() => {
+                    showMenu(false);
+                    report();
+                  }}
+                >
+                  <Download /> CSV
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
       <div className="kpis">

@@ -862,7 +862,7 @@
   .dayControls {
     flex-wrap: wrap;
   }
-  .dayControls > button.export {
+  .dayControls .export {
     padding: 9px;
     font-size: 12px;
   }
@@ -1147,4 +1147,33 @@
 }
 .layout aside button {
   text-align: left;
+}
+
+/* ---- Export menu: Excel / PDF / CSV ---- */
+.exportMenu {
+  position: relative;
+}
+.exportList {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 190px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px #0c204c26;
+  padding: 6px;
+}
+.exportList button {
+  width: 100%;
+  justify-content: start;
+  background: transparent;
+  color: inherit;
+  font-weight: 500;
+  padding: 9px 12px;
+  border-radius: 8px;
+}
+.exportList button:hover {
+  background: var(--soft);
 }
