@@ -1,3 +1,4 @@
+import { apiUrl } from "./api";
 import {
   DoorOpen,
   Cctv,
@@ -41,7 +42,7 @@ const choices = [
   ["na", "Չի կիրառվում", Minus],
 ] as const;
 async function request(path, body = null, token = "") {
-  const res = await fetch("/api/" + path, {
+  const res = await fetch(apiUrl(path), {
     method: body ? "POST" : "GET",
     cache: "no-store",
     headers: {

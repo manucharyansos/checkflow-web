@@ -4,7 +4,14 @@ React + TypeScript, Node 22։ Նախ գործարկիր checkflow-api-ն։
 
 Տեղային գործարկում՝ npm ci, ապա npm run dev։ Բացիր http://localhost:5173։ Vite-ը /api հարցումներն ուղարկում է http://127.0.0.1:8000 հասցեին։ Այլ պորտի դեպքում մինչև գործարկումը սահմանիր API_PROXY միջավայրի փոփոխականը։
 
-Սերվերում գործարկիր npm ci և npm run build։ dist-ի պարունակությունը միացրու Laravel-ի public պանակին՝ պահպանելով index.php-ն ու .htaccess-ը։ Դոմենի արմատը ուղղիր միայն public-ին և միացրու HTTPS։ Պահանջվում է /api հասցեի ուղարկում դեպի index.php։ Տեղային և սերվերի տարբերակները նույն build-ն են օգտագործում։
+## Տեղադրում երկու ենթադոմեյնով
+
+- Frontend՝ https://app.metalworks.am (document root՝ app.metalworks.am)։
+- Backend՝ https://checkflow.metalworks.am (document root՝ checkflow.metalworks.am/public)։
+- Գործարկիր `npm ci` և `npm run build`։ Բացիր dist-ի պարունակությունը frontend-ի առանձին document root-ում։ `.htaccess`-ը սպասարկում է React-ի հասցեները (/manage/…)։ Եթե cPanel-ում արդեն կա .htaccess, պահուստավորիր այն և պահպանիր անհրաժեշտ hosting-ի կարգավորումները։
+- Backend-ի .env-ում դիր `APP_URL=https://checkflow.metalworks.am` և `CORS_ALLOWED_ORIGINS=https://app.metalworks.am`։ Գործարկիր `php artisan config:clear` backend-ի պանակից և ապահովիր HTTPS երկու հասցեներում։
+- Frontend-ն այս production դոմեյնից հարցումներն ուղարկում է backend-ի /api հասցեին։ Այլ տեղադրումներում կանխադրվածը նույն origin-ի /api-ն է (տեղային Vite proxy կամ Laravel public)։ Այլ API հասցեի համար build-ից առաջ սահմանիր VITE_API_BASE_URL (ներառյալ /api)։ Գաղտնիքներ մի պահիր VITE_ փոփոխականներում։
+- Միևնույն build-ը կարելի է օգտագործել տեղային համատեղ տեղադրման համար՝ dist-ից պատճենելով index.html-ը և assets-ը Laravel-ի public պանակում։ **Մի փոխարինիր backend-ի index.php-ն կամ .htaccess-ը frontend-ի .htaccess-ով։**
 
 Ադմինիստրատորը ձևանմուշներ և հաշիվներ է ստեղծում։ Վերահսկողն աշխատում է բոլոր տարածքների հետ։ Աշխատակիցը տեսնում է միայն իրեն կցված կետերը։ Ադմինիստրատորը «Կցումներ» բաժնում բացման ու փակման կետերին առանձին պատասխանատու է ընտրում։ Սևագիրը պահիր մինչև էջից դուրս գալը։ Ամսաթվի կողքի ներբեռնումը ստեղծում է օրվա CSV։
 

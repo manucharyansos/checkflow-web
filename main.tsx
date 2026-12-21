@@ -1,3 +1,4 @@
+import { apiUrl } from "./api";
 import { ItemPhotos } from "./Kiosk";
 import { Kiosk, CardSettings } from "./Kiosk";
 import { Workbook } from "./Workbook";
@@ -163,7 +164,7 @@ if (
   const previous = sessionStorage.token;
   sessionStorage.removeItem("token");
   history.replaceState(null, "", "/");
-  fetch("/api/logout", {
+  fetch(apiUrl("logout"), {
     method: "POST",
     headers: {
       Accept: "application/json",
@@ -191,7 +192,7 @@ function App() {
     [dark, theme] = useState(false),
     [nav, showNav] = useState(false);
   async function api(path, data?, signal?: AbortSignal) {
-    const res = await fetch("/api/" + path, {
+    const res = await fetch(apiUrl(path), {
       signal,
       cache: "no-store",
       method: data ? "POST" : "GET",
