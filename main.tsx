@@ -21,6 +21,7 @@ import {
   ArrowLeft,
   Download,
 } from "lucide-react";
+import logo from "./logo.png";
 import "./style.css";
 import { Today, ViewSwitch, Issues } from "./Today";
 import { ChartColumn, Link2, UserCircle, Table2, Menu, X, ShieldCheck } from "lucide-react";
@@ -431,7 +432,7 @@ function App() {
           }}
         >
           <h2>
-            <b>✓</b> CheckFlow
+            <img className="logo" src={logo} alt="Metal Works" /> CheckFlow
           </h2>
           <button
             type="button"
@@ -487,13 +488,16 @@ function App() {
   };
   const change = (i, obj) =>
     edit(ans.map((a, j) => (i === j ? { ...a, ...obj } : a)));
-  const send = (action, feedback = "") =>
-    load("runs/" + run.id, {
+  const send = async (action, feedback = "") => {
+    const ok = await load("runs/" + run.id, {
       action,
       feedback,
       answers: ans,
       version: run.version,
     });
+    // A handed-in checklist ends the worker's session.
+    if (ok && action === "submit") load("logout", {});
+  };
   const editable =
     run &&
     ["pending", "draft", "returned"].includes(run.status) &&
@@ -546,7 +550,7 @@ function App() {
           <X />
         </button>
         <h2>
-          <b>✓</b> CheckFlow
+          <img className="logo" src={logo} alt="Metal Works" /> CheckFlow
         </h2>
         {run && (
           <button
@@ -683,7 +687,9 @@ function App() {
                           disabled={!editable}
                           key={v}
                           className={ans[i].value === v ? v : "ghost"}
-                          onClick={() => change(i, { value: v })}
+                          onClick={() =>
+                            change(i, v === "na" ? { value: v, note: "" } : { value: v })
+                          }
                         >
                           {["Այո", "Ոչ", "Չի կիրառվում"][j]}
                         </button>
@@ -696,15 +702,12 @@ function App() {
                     Կրիտիկական կետ է․ մի սկսիր աշխատանքը և անմիջապես տեղեկացրու անվտանգության ղեկավարին։
                   </p>
                 )}
-                {["no", "na"].includes(ans[i].value) && (
+                {(ans[i].value === "no" ||
+                  (!editable && ans[i].value === "na" && ans[i].note)) && (
                   <textarea
                     required
                     readOnly={!editable}
-                    placeholder={
-                      ans[i].value === "no"
-                        ? "Նկարագրիր խնդիրը"
-                        : "Հիմնավորիր բացառությունը"
-                    }
+                    placeholder="Նկարագրիր խնդիրը"
                     value={ans[i].note || ""}
                     onChange={(e) => change(i, { note: e.target.value })}
                   />
@@ -724,7 +727,7 @@ function App() {
                   disabled={
                     busy ||
                     ans.some(
-                      (a) => !a.value || (a.value !== "yes" && !a.note?.trim()),
+                      (a) => !a.value || (a.value === "no" && !a.note?.trim()),
                     )
                   }
                   onClick={() => send("submit")}

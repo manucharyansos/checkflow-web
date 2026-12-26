@@ -1,3 +1,4 @@
+import logo from "./logo.png";
 // Day report export: styled Excel workbook and print-ready PDF page.
 // Reads the same `runs` the Today page shows; changes no data.
 
@@ -224,7 +225,7 @@ export function reportHtml(ctx: Ctx) {
 @page{size:A4 landscape;margin:12mm}
 *{box-sizing:border-box}body{font:11px/1.45 "Segoe UI",Arial,sans-serif;color:#142341;margin:0}
 header{background:#101e38;color:#fff;padding:14px 18px;border-radius:8px;display:flex;justify-content:space-between;align-items:center}
-header h1{font-size:17px;margin:0}header small{opacity:.8}
+header img{width:52px;height:52px;padding:4px;margin-right:14px;background:#fff;border-radius:8px;object-fit:contain}header h1{font-size:17px;margin:0}header small{opacity:.8}
 .meta{display:flex;gap:24px;margin:10px 2px 14px;color:#475569}
 table{width:100%;border-collapse:collapse;margin-bottom:14px}
 th{background:#2866ec;color:#fff;font-weight:600;text-align:left;padding:6px 8px}
@@ -239,7 +240,7 @@ h2{font-size:13px;margin:16px 0 6px}h3{font-size:12px;margin:14px 0 4px;color:#1
 @media print{.tip{display:none}}
 </style></head><body>
 <p class="tip">Պատուհանում ընտրեք «Save as PDF» / «Պահել որպես PDF»։</p>
-<header><div><h1>METAL WORKS — Օրվա բացման և փակման ստուգումներ</h1><small>Metal Works ՍՊԸ · CheckFlow</small></div><strong>${dmy(ctx.day)}</strong></header>
+<header><img src="${new URL(logo, location.href).href}" alt=""><div style="flex:1"><h1>METAL WORKS — Օրվա բացման և փակման ստուգումներ</h1><small>Metal Works ՍՊԸ · CheckFlow</small></div><strong>${dmy(ctx.day)}</strong></header>
 <div class="meta"><span>Ստուգաթերթեր՝ <b>${sum.reduce((n, r) => n + r.sheets, 0)}</b></span><span>Հաստատված՝ <b>${sum.reduce((n, r) => n + r.approved, 0)}</b></span><span>«Ոչ» պատասխաններ՝ <b>${sum.reduce((n, r) => n + r.no, 0)}</b></span></div>
 <h2>Ամփոփում</h2>
 <table><thead><tr><th>Տարածք</th><th>Փուլ</th><th>Ժամկետ</th><th>Լրացված կետեր</th><th>«Ոչ»</th><th>Հաստատված</th><th>Կարգավիճակ</th></tr></thead><tbody>

@@ -332,3 +332,15 @@ form {
 .lead label {
   flex: 1 1 220px;
 }
+.logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+aside .logo {
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  background: white;
+  border-radius: 12px;
+}

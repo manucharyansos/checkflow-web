@@ -9,7 +9,7 @@ import {
   BellRing,
   ZoomIn,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowLeft,
@@ -28,6 +28,7 @@ import {
   Camera,
   RotateCw,
 } from "lucide-react";
+import logo from "./logo.png";
 import "./kiosk.css";
 const PIN = 4;
 const symbol = (name: string) =>
@@ -71,6 +72,101 @@ async function request(path, body = null, token = "") {
       { status: res.status },
     );
   return data;
+}
+/** Splits n equal cards into pages that fit the free space, so nothing scrolls. */
+function useFit(n, size) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, measure] = useState({ w: 0, h: 0 }),
+    [first, start] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => {
+      const w = el.clientWidth,
+        h = el.clientHeight;
+      // Hidden sheets report 0; keep their last size.
+      if (w && h) measure((b) => (b.w === w && b.h === h ? b : { w, h }));
+    };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const small = box.w < 600,
+    [minW, minH, maxW, maxH] = small ? size.small : size.large,
+    gap = small ? 10 : 18;
+  const fits = (space, min) =>
+    Math.max(1, Math.floor((space + gap) / (min + gap)));
+  const maxCols = fits(box.w, minW);
+  const pages = Math.max(1, Math.ceil(n / (maxCols * fits(box.h, minH))));
+  const per = Math.max(1, Math.ceil(n / pages));
+  // Fewest rows that hold a page, then as few columns as those rows need.
+  const rows = Math.ceil(per / maxCols),
+    cols = Math.ceil(per / rows);
+  const page = Math.min(pages - 1, Math.floor(first / per));
+  const card = (space, count, max) =>
+    Math.max(0, Math.min(max, Math.floor((space - gap * (count - 1)) / count)));
+  const w = card(box.w, cols, maxW),
+    h = card(box.h, rows, maxH);
+  return {
+    ref,
+    small,
+    page,
+    pages,
+    per,
+    go: (p) => start(p * per),
+    shown: (i) => box.w > 0 && Math.floor(i / per) === page,
+    style: {
+      gap,
+      "--w": w + "px",
+      "--h": h + "px",
+      "--row": cols * w + (cols - 1) * gap + "px",
+    } as any,
+  };
+}
+function Pager({ fit, done = (_: number) => false }) {
+  const { page, pages, go } = fit;
+  if (pages < 2) return null;
+  return (
+    <div className="pager">
+      <button
+        type="button"
+        className="soft"
+        aria-label="Նախորդ էջ"
+        disabled={!page}
+        onClick={() => go(page - 1)}
+      >
+        <ArrowLeft />
+      </button>
+      {pages > 6 || fit.small ? (
+        <span>
+          {page + 1} / {pages}
+        </span>
+      ) : (
+        Array.from({ length: pages }, (_, i) => (
+          <button
+            type="button"
+            key={i}
+            className={"soft dot " + (done(i) ? "full" : "")}
+            aria-current={i === page ? "page" : undefined}
+            aria-label={"Էջ " + (i + 1)}
+            onClick={() => go(i)}
+          >
+            {i + 1}
+          </button>
+        ))
+      )}
+      <button
+        type="button"
+        className="soft"
+        aria-label="Հաջորդ էջ"
+        disabled={page === pages - 1}
+        onClick={() => go(page + 1)}
+      >
+        <ArrowRight />
+      </button>
+    </div>
+  );
 }
 const message = (e) => (e.status ? e.message : "Կապը սերվերի հետ ընդհատվել է։");
 async function photo(file: File) {
@@ -323,7 +419,9 @@ export function Kiosk({ admin }) {
     [error, msg] = useState(""),
     [busy, wait] = useState(false),
     [retry, reload] = useState(0),
-    [loading, loadingSet] = useState(true);
+    [loading, loadingSet] = useState(true),
+    [sent, finish] = useState(false),
+    [sheet, turn] = useState(0);
   const token = useRef(""),
     seq = useRef(0),
     secret = useRef<HTMLInputElement>(null);
@@ -335,6 +433,8 @@ export function Kiosk({ admin }) {
     pick(null);
     type("");
     tab(0);
+    turn(0);
+    finish(false);
     msg("");
     wait(false);
   }
@@ -411,6 +511,11 @@ export function Kiosk({ admin }) {
       window.removeEventListener("keydown", reset);
     };
   }, [who]);
+  useEffect(() => {
+    if (!sent) return;
+    const timer = setTimeout(home, 2000);
+    return () => clearTimeout(timer);
+  }, [sent]);
   async function work(fn) {
     if (busy) return;
     const id = ++seq.current;
@@ -461,6 +566,7 @@ export function Kiosk({ admin }) {
   const isClose = (r) => /փակ|clos/i.test(r.phase);
   const canFill = (r) => ["pending", "draft", "returned"].includes(r.status);
   const rows = state?.runs.filter((r) => Number(isClose(r)) === phase) || [];
+  const current = rows[sheet] || rows[0];
   function save(r, answers, action) {
     work(async (active) => {
       await request(
@@ -482,16 +588,15 @@ export function Kiosk({ admin }) {
             : x,
         ),
       });
+      if (action === "submit") finish(true);
     });
   }
   return (
     <div className="station">
       <div className="stationTop">
         <button className="brand" onClick={home}>
-          <i>
-            <Check />
-          </i>
-          CheckFlow
+          <img src={logo} alt="Metal Works" />
+          <span>CheckFlow</span>
         </button>
         {!who ? (
           <button className="soft" onClick={admin}>
@@ -501,11 +606,15 @@ export function Kiosk({ admin }) {
         ) : (
           <button className="soft" onClick={home}>
             <LogOut />
-            Ելք
+            {state ? "Ավարտել և դուրս գալ" : "Ելք"}
           </button>
         )}
       </div>
-      <div className="stationBody">
+      <div
+        className={
+          "stationBody " + (state ? "filling" : who ? "entering" : "choosing")
+        }
+      >
         {site && !state && (
           <button className="back" onClick={() => history.back()}>
             <ArrowLeft />
@@ -513,14 +622,38 @@ export function Kiosk({ admin }) {
           </button>
         )}
         <div className="intro">
-          <small>
-            {state
-              ? site + " · " + state.day.split("-").reverse().join(".")
-              : site || "METAL WORKS"}
-          </small>
-          <h1>
-            {who ? who.label : site ? "Ընտրիր քո քարտը" : "Ընտրիր բաժինը"}
-          </h1>
+          {!site && <img className="hero" src={logo} alt="Metal Works" />}
+          <div>
+            {site && (
+              <small>
+                {state
+                  ? site + " · " + state.day.split("-").reverse().join(".")
+                  : site}
+              </small>
+            )}
+            <h1>
+              {who ? who.label : site ? "Ընտրիր քո քարտը" : "Ընտրիր բաժինը"}
+            </h1>
+          </div>
+          {state && (
+            <div className="shifts">
+              {["Բացում", "Փակում"].map((name, i) => (
+                <button
+                  disabled={busy}
+                  key={name}
+                  aria-pressed={phase === i}
+                  onClick={() => {
+                    tab(i);
+                    turn(0);
+                    msg("");
+                  }}
+                >
+                  {i ? <Sunset /> : <Sunrise />}
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {error && (
           <p role="alert">
@@ -537,39 +670,17 @@ export function Kiosk({ admin }) {
           loading ? (
             <p>Բեռնվում է…</p>
           ) : (
-            <div className={"deck " + (site ? "people" : "")}>
-              {cards.map((c, i) => {
-                const Icon = symbol(c.label);
-                return (
-                  <button
-                    className={"tile tone" + (i % 3)}
-                    key={c.id || c.label}
-                    onClick={() => {
-                      push(site || c.label, c.id);
-                      if (site) pick(c);
-                      else choose(c.label);
-                    }}
-                  >
-                    <div className="art">
-                      {c.photo ? (
-                        <img alt="" src={c.photo} />
-                      ) : site ? (
-                        <i>{c.label[0]}</i>
-                      ) : (
-                        <Icon strokeWidth={1.45} />
-                      )}
-                    </div>
-                    <div className="caption">
-                      {c.label}
-                      <ArrowRight />
-                    </div>
-                  </button>
-                );
-              })}
-              {!cards.length && !error && (
-                <p>Ակտիվ քարտեր չկան։ Դիմիր բաժնի ղեկավարին։</p>
-              )}
-            </div>
+            <Deck
+              key={site}
+              cards={cards}
+              people={!!site}
+              error={error}
+              open={(c) => {
+                push(site || c.label, c.id);
+                if (site) pick(c);
+                else choose(c.label);
+              }}
+            />
           )
         ) : !state ? (
           <div className="pinBox">
@@ -616,51 +727,116 @@ export function Kiosk({ admin }) {
           </div>
         ) : (
           <>
-            <div className="shifts">
-              {["Բացում", "Փակում"].map((name, i) => (
-                <button
-                  disabled={busy}
-                  key={name}
-                  aria-pressed={phase === i}
-                  onClick={() => {
-                    tab(i);
-                    msg("");
-                  }}
-                >
-                  {i ? <Sunset /> : <Sunrise />}
-                  {name}
-                </button>
-              ))}
-            </div>
             {!rows.length && <p>Այս փուլի համար այսօր կցված կետեր չկան։</p>}
+            {rows.length > 1 && (
+              <div className="sheetTabs">
+                {rows.map((r, i) => (
+                  <button
+                    key={r.id}
+                    className="soft"
+                    aria-pressed={r === current}
+                    onClick={() => turn(i)}
+                  >
+                    {r.phase} · {r.due.slice(11, 16)}
+                  </button>
+                ))}
+              </div>
+            )}
             {state.runs.map((r) => (
-              <div key={r.id} hidden={Number(isClose(r)) !== phase}>
+              <div className="sheetSlot" key={r.id} hidden={r !== current}>
                 <Checklist
                   r={r}
-                  busy={busy}
+                  busy={busy || sent}
                   editable={canFill(r)}
                   save={save}
                 />
               </div>
             ))}
-            <button className="finish" onClick={home}>
-              <LogOut />
-              Ավարտել և դուրս գալ
-            </button>
+            {sent && (
+              <div className="sent" role="status">
+                <div>
+                  <i>
+                    <Check />
+                  </i>
+                  <strong>Հանձնված է</strong>
+                  <span>Շնորհակալություն։ Դուրս ենք գալիս հաշվից…</span>
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>
     </div>
   );
 }
+const deckSize = {
+  sites: { large: [230, 200, 370, 340], small: [260, 88, 600, 150] },
+  people: { large: [190, 190, 250, 270], small: [140, 140, 280, 210] },
+};
+function Deck({ cards, people, error, open }) {
+  const fit = useFit(cards.length, people ? deckSize.people : deckSize.sites);
+  return (
+    <>
+      <div
+        ref={fit.ref}
+        className={
+          "fit deck " + (people ? "people " : "") + (fit.small ? "small" : "")
+        }
+        style={fit.style}
+      >
+        <div className="fitRow">
+          {cards.map((c, i) => {
+            if (!fit.shown(i)) return null;
+            const Icon = symbol(c.label);
+            return (
+              <button
+                className={"tile tone" + (i % 3)}
+                key={c.id || c.label}
+                onClick={() => open(c)}
+              >
+                <div className="art">
+                  {c.photo ? (
+                    <img alt="" src={c.photo} />
+                  ) : people ? (
+                    <i>{c.label[0]}</i>
+                  ) : (
+                    <Icon strokeWidth={1.45} />
+                  )}
+                </div>
+                <div className="caption">
+                  <span>{c.label}</span>
+                  <ArrowRight />
+                </div>
+              </button>
+            );
+          })}
+          {!cards.length && !error && (
+            <p>Ակտիվ քարտեր չկան։ Դիմիր բաժնի ղեկավարին։</p>
+          )}
+        </div>
+      </div>
+      <Pager fit={fit} />
+    </>
+  );
+}
+const questionSize = {
+  large: [280, 270, 400, 440],
+  small: [280, 270, 600, 440],
+};
 function Checklist({ r, busy, editable, save }) {
   const [answers, set] = useState<any[]>(
     () => r.answers || r.items.map(() => ({ value: null, note: "" })),
   );
   const count = answers.filter((a) => a.value).length;
-  const valid = answers.every(
-    (a) => a.value && (a.value === "yes" || a.note?.trim()),
-  );
+  const fit = useFit(r.items.length, questionSize);
+  const ready = (a) => a.value && (a.value !== "no" || a.note?.trim());
+  const valid = answers.every(ready);
+  const pageDone = (p) =>
+    answers.slice(p * fit.per, (p + 1) * fit.per).every(ready);
+  const more = !valid && fit.page < fit.pages - 1;
+  // «Ոչ» swaps the picture for the problem field, so the card keeps its size.
+  const noted = (a) =>
+    a.value === "no" || (!editable && a.value === "na" && a.note);
   function patch(i, x) {
     set((all) => all.map((a, j) => (j === i ? { ...a, ...x } : a)));
   }
@@ -669,6 +845,10 @@ function Checklist({ r, busy, editable, save }) {
       <div className="sheetTitle">
         <strong>
           {r.phase} · {r.due.slice(11, 16)}
+          {r.status === "draft" &&
+            JSON.stringify(r.answers) === JSON.stringify(answers) && (
+              <small>Սևագիրը պահպանվել է</small>
+            )}
         </strong>
         {editable ? (
           <span className="progress">
@@ -686,75 +866,91 @@ function Checklist({ r, busy, editable, save }) {
           </strong>
         )}
       </div>
-      {r.feedback && <p>{r.feedback}</p>}
-      <div className="items">
-        {r.items.map((item, i) => (
-          <div key={i} className={"question " + (answers[i].value || "")}>
-            <ItemPicture src={r.photos?.[i]} item={item} />
-            <strong>
-              <em>{i + 1}</em>
-              {item}
-            </strong>
-            <div className="answers">
-              {choices.map(
-                ([key, label, Icon]) =>
-                  (editable || answers[i].value === key) && (
-                    <button
-                      key={key}
-                      className={"opt " + key}
-                      aria-pressed={answers[i].value === key}
+      {r.feedback && <p className="feedback">{r.feedback}</p>}
+      <div
+        ref={fit.ref}
+        className={"fit items " + (fit.small ? "small" : "")}
+        style={fit.style}
+      >
+        <div className="fitRow">
+          {r.items.map(
+            (item, i) =>
+              fit.shown(i) && (
+                <div key={i} className={"question " + (answers[i].value || "")}>
+                  {!noted(answers[i]) && (
+                    <ItemPicture src={r.photos?.[i]} item={item} />
+                  )}
+                  <strong>
+                    <em>{i + 1}</em>
+                    <span>{item}</span>
+                  </strong>
+                  {noted(answers[i]) && (
+                    <textarea
                       disabled={!editable || busy}
-                      onClick={() =>
-                        patch(i, {
-                          value: key,
-                          note: key === "yes" ? "" : answers[i].note || "",
-                        })
-                      }
-                    >
-                      <Icon />
-                      {label}
-                    </button>
-                  ),
-              )}
-            </div>
-            {["no", "na"].includes(answers[i].value) && (
-              <textarea
-                disabled={!editable || busy}
-                maxLength={1500}
-                placeholder={
-                  answers[i].value === "no"
-                    ? "Նկարագրիր խնդիրը (պարտադիր)"
-                    : "Ինչո՞ւ չի կիրառվում (պարտադիր)"
-                }
-                value={answers[i].note || ""}
-                onChange={(e) => patch(i, { note: e.target.value })}
-              />
-            )}
-          </div>
-        ))}
+                      maxLength={1500}
+                      aria-label={"Խնդրի նկարագրություն · " + item}
+                      placeholder="Նկարագրիր խնդիրը (պարտադիր)"
+                      value={answers[i].note || ""}
+                      onChange={(e) => patch(i, { note: e.target.value })}
+                    />
+                  )}
+                  <div className="answers">
+                    {choices.map(
+                      ([key, label, Icon]) =>
+                        (editable || answers[i].value === key) && (
+                          <button
+                            key={key}
+                            className={"opt " + key}
+                            aria-pressed={answers[i].value === key}
+                            disabled={!editable || busy}
+                            onClick={() =>
+                              patch(i, {
+                                value: key,
+                                note: key === "no" ? answers[i].note || "" : "",
+                              })
+                            }
+                          >
+                            <Icon />
+                            {label}
+                          </button>
+                        ),
+                    )}
+                  </div>
+                </div>
+              ),
+          )}
+        </div>
       </div>
-      {editable && (
+      {(editable || fit.pages > 1) && (
         <div className="submitRow">
-          <button
-            className="soft"
-            disabled={busy}
-            onClick={() => save(r, answers, "save")}
-          >
-            Պահել սևագիրը
-          </button>
-          <button
-            disabled={busy || !valid}
-            onClick={() => save(r, answers, "submit")}
-          >
-            <Check />
-            Հանձնել
-          </button>
+          {editable && (
+            <button
+              className="soft"
+              disabled={busy}
+              onClick={() => save(r, answers, "save")}
+            >
+              Պահել սևագիրը
+            </button>
+          )}
+          <Pager fit={fit} done={pageDone} />
+          {editable &&
+            (more ? (
+              <button key="next" onClick={() => fit.go(fit.page + 1)}>
+                Հաջորդ
+                <ArrowRight />
+              </button>
+            ) : (
+              <button
+                key="submit"
+                disabled={busy || !valid}
+                onClick={() => save(r, answers, "submit")}
+              >
+                <Check />
+                Հանձնել
+              </button>
+            ))}
         </div>
       )}
-      {r.status === "draft" &&
-        JSON.stringify(r.answers) === JSON.stringify(answers) && (
-          <p>Սևագիրը պահպանվել է։</p>
-        )}
     </div>
   );
 }
