@@ -219,13 +219,19 @@ progress {
 .no {
   background: #db3939;
 }
-[role="alert"] {
+[role="alert"],
+.okMsg {
   position: sticky;
   top: 8px;
   padding: 14px;
   background: #ffe3df;
   color: #a32222;
   z-index: 3;
+}
+.okMsg {
+  background: #dff5ea;
+  color: #0a6b48;
+  cursor: pointer;
 }
 section {
   padding-top: 20px;
@@ -284,7 +290,8 @@ section {
     font-size: 13px;
     flex: 1;
   }
-  [role="alert"] {
+  [role="alert"],
+.okMsg {
     top: 60px;
   }
 }

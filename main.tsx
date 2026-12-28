@@ -113,7 +113,7 @@ function allowed(user, lead, i) {
       ? user.role === "admin"
       : user.role !== "worker" ||
         [0, 1, 5, 7, 8].includes(i) ||
-        (lead && i === 3))
+        (lead && [3, 9].includes(i)))
   );
 }
 const menu = [
@@ -187,11 +187,16 @@ function App() {
     [page, go] = useState(0),
     [run, open] = useState<any>(),
     [ans, edit] = useState<any[]>([]),
-    [err, msg] = useState(""),
+    [err, setErr] = useState(""),
+    [good, setGood] = useState(false),
     [busy, wait] = useState(false),
     [form, pick] = useState<any>(),
     [dark, theme] = useState(false),
     [nav, showNav] = useState(false);
+  const msg = (text: string, ok = false) => {
+    setErr(text);
+    setGood(ok);
+  };
   async function api(path, data?, signal?: AbortSignal) {
     const res = await fetch(apiUrl(path), {
       signal,
@@ -241,7 +246,7 @@ function App() {
         if (lead)
           try {
             await api("section-leads", { site: data.site, user_id: o.id });
-            msg("Ղեկավարը ստեղծվել և նշանակվել է։");
+            msg("Ղեկավարը ստեղծվել և նշանակվել է։", true);
           } catch {
             msg(
               "Աշխատակիցը ստեղծվել է, բայց ղեկավար չի նշանակվել։ Սեղմիր նրա անվան կողքի «Նշանակել ղեկավար» կոճակը։",
@@ -252,12 +257,13 @@ function App() {
           path.startsWith("users/") ||
           path === "section-leads"
         )
-          msg("Փոփոխությունները պահպանվել են։");
+          msg("Փոփոխությունները պահպանվել են։", true);
         if (path.endsWith("/owners"))
           msg(
             o.today
               ? "Պահված է։ Այսօրվա կետերը վերաբաշխվեցին։"
               : "Պահված է։ Կգործի հաջորդ ստուգումից։",
+            true,
           );
         if (path === "login") sessionStorage.token = o.token;
         if (path === "logout") {
@@ -418,7 +424,7 @@ function App() {
     };
   }, [s?.me.id, s?.day, s?.today, page, busy, run, form]);
   const alert = err && (
-    <p role="alert" onClick={() => msg("")}>
+    <p role={good ? "status" : "alert"} className={good ? "okMsg" : undefined} onClick={() => msg("")}>
       {err} ×
     </p>
   );
@@ -467,7 +473,9 @@ function App() {
     );
   let { me, runs, issues, forms, users } = s,
     admin = me.role === "admin",
-    mgr = me.role !== "worker";
+    mgr = me.role !== "worker",
+    // A section lead approves only their own site; the API enforces it.
+    canApprove = mgr || s.lead;
   const sites = Array.from(new Set<string>(forms.map((f) => f.site)));
   const openIssues = issues.filter((i) => i.status !== "closed").length;
   const pageName = page === 3 && !mgr ? "Իմ թիմը" : menu[page];
@@ -747,7 +755,7 @@ function App() {
                 </button>
               </footer>
             )}
-            {mgr && run.status === "submitted" && run.author !== me.id && (
+            {canApprove && run.status === "submitted" && run.author !== me.id && (
               <footer>
                 <button
                   disabled={busy}
@@ -826,7 +834,7 @@ function App() {
                 }}
               />
             )}
-            {page === 9 && mgr && (
+            {page === 9 && canApprove && (
               <ApprovalsPage s={s} person={person} load={load} busy={busy} inspect={inspect} issues={issues} />
             )}
             {page === 8 && <ProfilePage me={me} lead={s.lead} sites={sites} busy={busy} load={load} />}

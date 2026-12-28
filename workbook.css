@@ -16,7 +16,7 @@ main:has(.workbook) header {
   overflow: auto;
   padding: 10px;
 }
-main:has(.expanded) [role="alert"] {
+main:has(.expanded) :is([role="alert"], .okMsg) {
   position: fixed;
   right: 12px;
   top: 45px;
