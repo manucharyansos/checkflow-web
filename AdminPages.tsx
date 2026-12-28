@@ -325,9 +325,20 @@ const roleNames = { worker: "Աշխատակից", admin: "Կառավարիչ", r
 export function StaffPage({ me, users, sites, leads, forms, admin, busy, load }) {
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
+  const [newRole, setNewRole] = useState("worker");
   const match = (u) => !q.trim() || (u.name + " " + u.email).toLowerCase().includes(q.trim().toLowerCase());
   const leadIds = new Set((leads || []).map((l) => l.user_id));
   const managers = users.filter((u) => u.role !== "worker").filter(match);
+  // Each site has one lead, so appointing a new one replaces the current one.
+  const confirmLead = (site, name) => {
+    const old = users.find((u) => u.id === (leads || []).find((l) => l.site === site)?.user_id);
+    return !old || confirm(`«${site}»\nՀիմա ղեկավարն է՝ ${old.name}\nՆոր ղեկավար՝ ${name}\n\nՓոխարինե՞լ։`);
+  };
+  const toggleLead = (u) => {
+    if (leadIds.has(u.id)) {
+      if (confirm(`«${u.site}»\nՂեկավար՝ ${u.name}\n\nՀանե՞լ ղեկավարի դերից։`)) load("section-leads", { site: u.site, user_id: null });
+    } else if (confirmLead(u.site, u.name)) load("section-leads", { site: u.site, user_id: u.id });
+  };
   const person = (u) => (
     <div className="apPerson" key={u.id + "-" + u.updated_at}>
       <div className="apPersonRow">
@@ -345,6 +356,11 @@ export function StaffPage({ me, users, sites, leads, forms, admin, busy, load })
           </span>
         )}
         <span className="tag">{roleNames[u.role]}</span>
+        {admin && u.role === "worker" && u.site && (
+          <button type="button" className="ghost" disabled={busy} onClick={() => toggleLead(u)}>
+            {leadIds.has(u.id) ? "Հանել ղեկավարի դերից" : "Նշանակել ղեկավար"}
+          </button>
+        )}
       </div>
       {admin && u.role !== "admin" && (
         <details>
@@ -373,23 +389,28 @@ export function StaffPage({ me, users, sites, leads, forms, admin, busy, load })
           className="apCreate"
           onSubmit={(e) => {
             e.preventDefault();
-            load("users", Object.fromEntries(new FormData(e.currentTarget)));
+            const d: any = Object.fromEntries(new FormData(e.currentTarget));
+            if (d.role === "lead" && !confirmLead(d.site, d.name)) return;
+            load("users", d).then((ok) => ok && setNewRole("worker"));
           }}
         >
           <h3>Նոր աշխատակից</h3>
           <input name="name" required placeholder="Անուն" />
           <input name="email" type="email" required placeholder="Էլ․ փոստ" />
           <input name="password" required type="password" minLength={8} placeholder="Գաղտնաբառ (8+)" autoComplete="new-password" />
-          <select name="role">
+          <select name="role" aria-label="Դեր" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
             <option value="worker">Աշխատակից</option>
+            <option value="lead">Արտադրամասի պետ՝ միայն իր տարածքը</option>
             <option value="reviewer">Վերահսկող՝ բոլոր տարածքները</option>
           </select>
-          <select name="site">
-            <option value="">Ընտրել տարածք</option>
-            {Array.from(new Set<string>(forms.map((f) => f.site))).map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
+          {newRole !== "reviewer" && (
+            <select name="site" required aria-label="Տարածք">
+              <option value="">Ընտրել տարածք</option>
+              {Array.from(new Set<string>(forms.map((f) => f.site))).map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          )}
           <button disabled={busy}>Ստեղծել</button>
         </form>
       )}

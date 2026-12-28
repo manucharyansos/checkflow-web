@@ -235,7 +235,18 @@ function App() {
     msg("");
     try {
       if (path) {
-        let o = await api(path, data);
+        // A section lead is a worker of that site plus the lead assignment.
+        const lead = path === "users" && data?.role === "lead";
+        let o = await api(path, lead ? { ...data, role: "worker" } : data);
+        if (lead)
+          try {
+            await api("section-leads", { site: data.site, user_id: o.id });
+            msg("Ղեկավարը ստեղծվել և նշանակվել է։");
+          } catch {
+            msg(
+              "Աշխատակիցը ստեղծվել է, բայց ղեկավար չի նշանակվել։ Սեղմիր նրա անվան կողքի «Նշանակել ղեկավար» կոճակը։",
+            );
+          }
         if (
           path === "sheet-layout" ||
           path.startsWith("users/") ||
